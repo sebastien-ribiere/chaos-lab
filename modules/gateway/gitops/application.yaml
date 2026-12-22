@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: module-gateway
+  sources:
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/upstream-charts.git
+      targetRevision: main
+      path: manifests/gateway-api
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
+      targetRevision: main
+      path: modules/gateway/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pcl-gateway
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

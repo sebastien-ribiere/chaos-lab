@@ -5,7 +5,7 @@ Usage : python3 tools/gen_inventory.py
 """
 import glob, json, os, yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FAULTS = os.path.join(ROOT, "vendor/chaos-charts/faults")
+FAULTS = os.path.join(ROOT, ".work/cache/dependencies/extracted/chaos-charts-3.30.0/hub/faults")
 VAL = os.path.join(ROOT, "reports/validation.json")
 validated = json.load(open(VAL)) if os.path.exists(VAL) else {}
 
@@ -57,7 +57,7 @@ for f in sorted(glob.glob(os.path.join(FAULTS, "*", "*", "fault.yaml"))):
     v = validated.get(name)
     if v: status = v["status"]
     else: status = {"applicable": "applicable-non-testé", "non-applicable": "non-applicable"}.get(compat, compat)
-    installed = os.path.exists(os.path.join(ROOT, "apps/litmus/faults", cat, f"{name}.yaml"))
+    installed = os.path.exists(os.path.join(ROOT, ".work/cache/dependencies/extracted/chaos-charts-3.30.0/hub/generated-faults", cat, f"{name}.yaml"))
     prereq = []
     if needs_sock: prereq.append("socket runtime containerd (/run/containerd/containerd.sock)")
     if cat == "kubernetes" and sd.get("scope") == "Cluster": prereq.append("accès aux nœuds (ClusterRole)")

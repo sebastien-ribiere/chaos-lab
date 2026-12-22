@@ -12,7 +12,7 @@ for f in sorted(glob.glob(os.path.join(ROOT, "reports/evidence/*.json"))):
         if not fault: continue
         ok = (r.get("phase") or "").startswith("Completed")
         e = out.setdefault(fault, {"status": "en-échec", "evidence": []})
-        e["evidence"].append({"file": os.path.relpath(f, ROOT), "profile": d["profile"], "experiment": d["experiment"], "verdict": r.get("verdict"), "phase": r.get("phase"), "probeSuccessPercentage": r.get("probeSuccessPercentage")})
+        e["evidence"].append({"file": os.path.relpath(f, ROOT).replace("\\", "/"), "profile": d["profile"], "experiment": d["experiment"], "verdict": r.get("verdict"), "phase": r.get("phase"), "probeSuccessPercentage": r.get("probeSuccessPercentage")})
         if ok: e["status"] = "testé"
 for k, v in out.items(): v["evidence"] = v["evidence"][-6:]
 json.dump(out, open(os.path.join(ROOT, "reports/validation.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)

@@ -1,0 +1,15 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: module-registry
+  namespace: argocd
+spec:
+  description: Optional local OCI registry capability module (J1, ADR-0019).
+  sourceRepos:
+    - git://git-source.git-source.svc.cluster.local:9418/platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: pcl-registry
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace

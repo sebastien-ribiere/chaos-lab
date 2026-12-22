@@ -1,0 +1,9 @@
+{
+  "name": "registry",
+  "type": "capability",
+  "defaultEnabled": false,
+  "requiresModules": [],
+  "upstreamArtifacts": [],
+  "minRecommendedMemoryMb": 4096,
+  "description": "Optional local OCI registry (distribution 3.1.4) for J1: push from Windows over loopback, pull by nodes as localhost:5000/<repo>@sha256:<digest>."
+}

@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: registry
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: module-registry
+  sources:
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
+      targetRevision: main
+      path: modules/registry/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pcl-registry
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

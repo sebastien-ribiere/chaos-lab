@@ -1,0 +1,11 @@
+{
+  "name": "gateway",
+  "type": "capability",
+  "defaultEnabled": false,
+  "requiresModules": [],
+  "upstreamArtifacts": [
+    "gateway-api"
+  ],
+  "minRecommendedMemoryMb": 4096,
+  "description": "Optional shared Gateway API gateway for J1 (Traefik v3.8.3, Gateway API v1.7.1 standard CRDs): platform-owned GatewayClass/Gateway, student HTTPRoutes from labelled namespaces."
+}

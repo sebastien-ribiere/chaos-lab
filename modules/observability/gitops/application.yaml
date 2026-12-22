@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: observability
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: module-observability
+  sources:
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
+      targetRevision: main
+      path: modules/observability/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pcl-observability
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true

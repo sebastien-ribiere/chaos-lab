@@ -1,0 +1,31 @@
+# Self-managed Argo CD Application (minimal platform core).
+# Consumes SHA-256 verified upstream argo-cd 10.20.4 chart staged in upstream-charts.git + platform/argocd/values.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  project: platform
+  sources:
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/upstream-charts.git
+      targetRevision: main
+      path: charts/argo-cd
+      helm:
+        releaseName: argocd
+        valueFiles:
+          - $repo/platform/argocd/values.yaml
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
+      targetRevision: main
+      ref: repo
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

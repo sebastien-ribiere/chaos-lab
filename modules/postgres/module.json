@@ -1,0 +1,9 @@
+{
+  "name": "postgres",
+  "type": "capability",
+  "defaultEnabled": false,
+  "requiresModules": [],
+  "upstreamArtifacts": [],
+  "minRecommendedMemoryMb": 4096,
+  "description": "Optional persistent PostgreSQL 17 for J1 with isolated configurations A and B (databases/roles app_a, app_b; student namespaces j1-config-a, j1-config-b receive secretKeyRef references)."
+}

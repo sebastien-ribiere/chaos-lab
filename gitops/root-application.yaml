@@ -1,16 +1,22 @@
-# Application racine (App of Apps). Seule Application enregistrée par le bootstrap.
+# Root Application (App of Apps) for Private Cloud Lab.
+# Reconciles only gitops/core (minimal platform by default; enabled optional modules/examples are staged per instance).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: chaos-lab
+  name: private-cloud-lab
   namespace: argocd
-  finalizers: [resources-finalizer.argocd.argoproj.io]
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
 spec:
-  project: default
+  project: platform
   source:
-    repoURL: git://git-source.git-source.svc.cluster.local:9418/chaos-lab.git
+    repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
     targetRevision: main
-    path: gitops/applications
-  destination: {server: https://kubernetes.default.svc, namespace: argocd}
+    path: gitops/core
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
   syncPolicy:
-    automated: {prune: true, selfHeal: true}
+    automated:
+      prune: true
+      selfHeal: true

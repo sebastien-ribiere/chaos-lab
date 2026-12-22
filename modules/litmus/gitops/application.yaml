@@ -1,0 +1,46 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: litmus
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: module-litmus
+  sources:
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/upstream-charts.git
+      targetRevision: main
+      path: charts/litmus
+      helm:
+        releaseName: litmus
+        valueFiles:
+          - $repo/modules/litmus/values/platform.yaml
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/upstream-charts.git
+      targetRevision: main
+      path: charts/litmus-agent
+      helm:
+        releaseName: litmus-agent
+        valueFiles:
+          - $repo/modules/litmus/values/agent.yaml
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
+      targetRevision: main
+      path: modules/litmus/manifests
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/chaos-charts.git
+      targetRevision: main
+      path: generated-faults
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
+      targetRevision: main
+      path: modules/litmus/chaoshub
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
+      targetRevision: main
+      ref: repo
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: litmus
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=false

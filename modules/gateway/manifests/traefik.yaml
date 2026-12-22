@@ -1,0 +1,168 @@
+# Shared Gateway API implementation (ADR-0020): Traefik v3.8.3 (image pinned by digest), Gateway API provider only.
+# Data plane listens on :8000 inside the cluster (ClusterIP); Windows reaches it only through `lab.ps1 gateway`
+# (kubectl port-forward on host loopback 127.0.0.1:<Ports.Gateway>).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pcl-gateway
+  labels:
+    app.kubernetes.io/part-of: private-cloud-lab
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: traefik
+  namespace: pcl-gateway
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pcl-gateway-traefik
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, services, secrets, configmaps]
+    verbs: [get, list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gatewayclasses, gateways, httproutes, grpcroutes, referencegrants, backendtlspolicies, tcproutes, tlsroutes, listenersets]
+    verbs: [get, list, watch]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gatewayclasses/status, gateways/status, httproutes/status, grpcroutes/status, backendtlspolicies/status, tcproutes/status, tlsroutes/status, listenersets/status]
+    verbs: [get, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: pcl-gateway-traefik
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pcl-gateway-traefik
+subjects:
+  - kind: ServiceAccount
+    name: traefik
+    namespace: pcl-gateway
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traefik
+  namespace: pcl-gateway
+  labels:
+    app: traefik
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: traefik
+  template:
+    metadata:
+      labels:
+        app: traefik
+    spec:
+      serviceAccountName: traefik
+      containers:
+        - name: traefik
+          image: traefik:v3.8.3@sha256:06107e29a84b949f5c194b49407c5d09370ebc7e43d4fb1ae2b4652231cf7fb7
+          imagePullPolicy: IfNotPresent
+          args:
+            - --entryPoints.web.address=:8000
+            - --entryPoints.traefik.address=:9000
+            - --ping=true
+            - --ping.entryPoint=traefik
+            - --providers.kubernetesgateway=true
+            - --providers.kubernetesgateway.statusAddress.service.name=traefik
+            - --providers.kubernetesgateway.statusAddress.service.namespace=pcl-gateway
+            - --global.checkNewVersion=false
+            - --global.sendAnonymousUsage=false
+            - --log.level=INFO
+          ports:
+            - name: web
+              containerPort: 8000
+            - name: admin
+              containerPort: 9000
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: 9000
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: 9000
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 48Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: traefik
+  namespace: pcl-gateway
+spec:
+  type: ClusterIP
+  selector:
+    app: traefik
+  ports:
+    - name: web
+      port: 8000
+      targetPort: 8000
+---
+# Platform-owned GatewayClass and shared Gateway. Students never create Gateways: they attach HTTPRoutes from
+# namespaces labelled private-cloud-lab.io/gateway-access=true.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: pcl-gateway
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  controllerName: traefik.io/gateway-controller
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: shared
+  namespace: pcl-gateway
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  gatewayClassName: pcl-gateway
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 8000
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              private-cloud-lab.io/gateway-access: "true"
+---
+# Grants students the right to manage HTTPRoutes only (bind it per namespace with a RoleBinding).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pcl-httproute-editor
+rules:
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [httproutes]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gateways, gatewayclasses]
+    verbs: [get, list, watch]

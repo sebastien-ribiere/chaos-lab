@@ -1,0 +1,53 @@
+# Optional Podtato-head example pack Application (disabled by default; requires 'litmus' module).
+# Active profile (fragile | resilient) is injected per-instance during isolated GitOps snapshot staging.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podtato-head
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  project: example-podtato-head
+  sources:
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/upstream-charts.git
+      targetRevision: main
+      path: charts/podtato-head
+      helm:
+        releaseName: podtato-head
+        valueFiles:
+          - $repo/examples/podtato-head/values/common.yaml
+          - $repo/examples/podtato-head/profiles/resilient.yaml
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
+      targetRevision: main
+      path: examples/podtato-head/resilience
+      helm:
+        releaseName: podtato-head-resilience
+        valueFiles:
+          - $repo/examples/podtato-head/profiles/resilient.yaml
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
+      targetRevision: main
+      path: examples/podtato-head/manifests
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
+      targetRevision: main
+      path: examples/podtato-head/chaos
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
+      targetRevision: main
+      ref: repo
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: podtato-head
+  ignoreDifferences:
+    - group: litmuschaos.io
+      kind: ChaosEngine
+      jsonPointers:
+        - /spec/engineState
+        - /status
+        - /metadata/finalizers
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true

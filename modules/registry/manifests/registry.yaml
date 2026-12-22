@@ -1,0 +1,95 @@
+# Local OCI registry (ADR-0019). Exposure (documented in docs/j1/platform.md):
+# - hostNetwork pod listening on the node's port 5000: node containerd pulls `localhost:5000/<repo>@sha256:<digest>`.
+# - The Minikube docker driver already publishes node port 5000 on 127.0.0.1:<per-instance port> only (host loopback,
+#   and the Docker Desktop VM loopback where the Docker daemon runs), so Windows pushes with
+#   `docker push 127.0.0.1:<port>/<repo>:<tag>` (`lab.ps1 registry` prints the port). No other publication.
+# - Inside the cluster the node IP:5000 is reachable (no authentication): single-user lab limitation.
+# Image pinned by digest; no package installation at start.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pcl-registry
+  labels:
+    app.kubernetes.io/part-of: private-cloud-lab
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: registry-data
+  namespace: pcl-registry
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: registry
+  namespace: pcl-registry
+  labels:
+    app: registry
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: registry
+  template:
+    metadata:
+      labels:
+        app: registry
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      automountServiceAccountToken: false
+      containers:
+        - name: registry
+          image: registry:3.1.4@sha256:5899cc96578f6bebce9d7cf8a910ced5f15b42ca5914544d2552ba8e89cfb92a
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: REGISTRY_HTTP_ADDR
+              value: 0.0.0.0:5000
+            - name: REGISTRY_STORAGE_FILESYSTEM_ROOTDIRECTORY
+              value: /var/lib/registry
+            - name: OTEL_TRACES_EXPORTER
+              value: none
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/registry
+          readinessProbe:
+            exec:
+              command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5000/v2/"]
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5000/v2/"]
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: registry-data
+---
+# In-cluster name for tooling (registry API at registry.pcl-registry.svc:5000); nodes pull via localhost:5000.
+apiVersion: v1
+kind: Service
+metadata:
+  name: registry
+  namespace: pcl-registry
+spec:
+  type: ClusterIP
+  selector:
+    app: registry
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000

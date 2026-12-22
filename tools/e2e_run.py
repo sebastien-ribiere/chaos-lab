@@ -6,17 +6,62 @@ paramètre modifié), suit le Workflow et les ChaosResult, mesure la disponibili
 (loadgen), vérifie le nettoyage, puis écrit reports/evidence/<profil>-<expérience>-<horodatage>.json
 (consommé par tools/record_validation.py -> reports/validation.json -> inventaire).
 
-Prérequis : port-forward du portail ChaosCenter (`lab.ps1 portal` -> http://127.0.0.1:9091) ; .work/secrets.json.
-Usage : python tools/e2e_run.py <experimentID> [--base http://127.0.0.1:9091] [--timeout 900]
+Prérequis : port-forward du portail ChaosCenter (`lab.ps1 portal -Instance <id> [-PortOffset <n>]`) ;
+magasin local .work/instances/<id>/secrets/litmus.secrets.json.
+Usage : python tools/e2e_run.py <experimentID> [--base http://127.0.0.1:<port>] [--timeout 900] [--out-dir <dir>]
+Le port par défaut suit lab.config.json (Ports.Litmus) + PCL_LITMUS_PORT / PCL_PORT_OFFSET, comme lab.ps1.
+La preuve est écrite dans .work/instances/<id>/reports/evidence/ (non suivi) avec l'empreinte exacte des sources ;
+sa promotion vers reports/evidence/ (suivi) reste une action humaine explicite.
 AVERTISSEMENT : réalise une INJECTION RÉELLE. Ne pas lancer d'expérience nœud sans confirmation explicite.
 """
-import argparse, json, os, subprocess, sys, time, urllib.request
+import argparse, hashlib, json, os, subprocess, sys, time, urllib.request
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KUBE = ["kubectl", "--kubeconfig", os.path.join(ROOT, ".kube/config"), "--context", "chaos-lab"]
+INSTANCE = os.environ.get("PCL_INSTANCE", "pcl")
+KUBE = ["kubectl", "--kubeconfig", os.path.join(ROOT, f".work/instances/{INSTANCE}/kubeconfig"), "--context", INSTANCE]
 NS, APP_NS = "litmus", "podtato-head"
 REF = "http://litmus-frontend-service.litmus.svc.cluster.local:9091/"
+
+
+def default_litmus_port():
+    """Même résolution que lab.ps1 : lab.config.json, puis PCL_LITMUS_PORT, puis PCL_PORT_OFFSET."""
+    port = 9091
+    cfg = os.path.join(ROOT, "lab.config.json")
+    if os.path.exists(cfg):
+        port = int(json.load(open(cfg, encoding="utf-8-sig")).get("Ports", {}).get("Litmus", port))
+    if os.environ.get("PCL_LITMUS_PORT"):
+        port = int(os.environ["PCL_LITMUS_PORT"])
+    return port + int(os.environ.get("PCL_PORT_OFFSET", "0") or 0)
+
+
+def git_src(*a):
+    env = {k_: v for k_, v in os.environ.items() if not k_.upper().startswith("GIT_")}
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    return subprocess.run(["git", "-C", ROOT] + list(a), capture_output=True, env=env).stdout
+
+
+def source_fingerprint():
+    """head + SHA-256(git status --porcelain=v1 -uall) + manifeste canonique (même format que Get-SourceFingerprint)."""
+    head = git_src("rev-parse", "--verify", "HEAD").decode().strip() or "no-head"
+    status = git_src("status", "--porcelain=v1", "-uall")
+    paths = sorted({p for p in git_src("ls-files", "-co", "--exclude-standard", "-z").decode("utf-8").split("\x00") if p})
+    lines = []
+    for p in paths:
+        f = os.path.join(ROOT, p)
+        if os.path.isfile(f):
+            lines.append(f"{hashlib.sha256(open(f, 'rb').read()).hexdigest()}  {p}\n")
+    return {"head": head, "statusSha256": hashlib.sha256(status).hexdigest(),
+            "manifestSha256": hashlib.sha256("".join(lines).encode("utf-8")).hexdigest(), "fileCount": len(lines)}
+
+
+def environment_description():
+    nodes = kj("get", "nodes").get("items", [])
+    info = [n.get("status", {}).get("nodeInfo", {}) for n in nodes]
+    return {"instance": INSTANCE, "nodes": len(nodes),
+            "kubeletVersions": sorted({i.get("kubeletVersion") for i in info}),
+            "containerRuntimes": sorted({i.get("containerRuntimeVersion") for i in info}),
+            "host": sys.platform}
 
 
 def k(*a):
@@ -42,12 +87,13 @@ def ts(s):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("experiment")
-    ap.add_argument("--base", default="http://127.0.0.1:9091")
+    ap.add_argument("--base", default=f"http://127.0.0.1:{default_litmus_port()}")
+    ap.add_argument("--out-dir", default=os.path.join(ROOT, ".work", "instances", INSTANCE, "reports", "evidence"))
     ap.add_argument("--timeout", type=int, default=900)
     a = ap.parse_args()
     if "-worker" in a.experiment or "node-" in a.experiment:
         sys.exit("Expérience NŒUD : non lancée par cet outil (confirmation explicite requise, AGENTS.md).")
-    pw = json.load(open(os.path.join(ROOT, ".work/secrets.json"), encoding="utf-8-sig"))["LITMUS_FINAL_PASSWORD"]
+    pw = json.load(open(os.path.join(ROOT, f".work/instances/{INSTANCE}/secrets/litmus.secrets.json"), encoding="utf-8-sig"))["litmus-lab-credentials"]["LITMUS_PASSWORD"]
     tok = post(a.base, "/auth/login", {"username": "admin", "password": pw})["accessToken"]
     gql = lambda q, **v: post(a.base, "/api/query", {"query": q, "variables": v}, tok)
     pid = k("-n", NS, "get", "cm", "litmus-chaos-lab-ids", "-o", "jsonpath={.data.PROJECT_ID}")
@@ -55,6 +101,7 @@ def main():
     profile = "resilient" if min(replicas.values()) >= 2 else "fragile"
     eid = a.experiment.removeprefix("podtato-")
 
+    fingerprint = source_fingerprint()
     start = datetime.now(timezone.utc)
     r = gql("mutation($e:String!,$p:ID!){runChaosExperiment(experimentID:$e,projectID:$p){notifyID}}", e=a.experiment, p=pid)
     if r.get("errors"):
@@ -114,7 +161,9 @@ def main():
         "notReadyDeployments": [d["metadata"]["name"] for d in kj("-n", APP_NS, "get", "deploy")["items"]
                                 if (d["status"].get("readyReplicas") or 0) < d["spec"]["replicas"]],
     }
-    ev = {"experiment": a.experiment, "profile": profile, "environment": "Windows 11 + Docker Desktop, minikube chaos-lab (3 nœuds containerd), Litmus 3.30.0",
+    fingerprint_end = source_fingerprint()
+    ev = {"experiment": a.experiment, "profile": profile, "environment": environment_description(),
+          "sourceFingerprint": fingerprint, "sourceFingerprintUnchanged": fingerprint == fingerprint_end,
           "trigger": "runChaosExperiment (équivalent du bouton Run de ChaosCenter, aucun paramètre modifié)",
           "start": start.isoformat(), "end": end.isoformat(), "durationSeconds": int((end - start).total_seconds()),
           "workflow": {"name": (wf or {}).get("metadata", {}).get("name"), "phase": phase,
@@ -122,13 +171,15 @@ def main():
           "chaosCenterRun": run, "chaosResults": results, "loadgenHttpCodes": codes,
           "runtimeTimeline": timeline, "leftoversAfter30s": leftovers,
           "cleanupOK": not any(leftovers[x] for x in ("pods", "engines", "networkpolicies"))}
-    os.makedirs(os.path.join(ROOT, "reports/evidence"), exist_ok=True)
-    out = os.path.join(ROOT, "reports/evidence", f"{profile}-{a.experiment}-{start:%Y%m%dT%H%M%S}.json")
+    os.makedirs(a.out_dir, exist_ok=True)
+    out = os.path.join(a.out_dir, f"{profile}-{a.experiment}-{start:%Y%m%dT%H%M%S}.json")
     json.dump(ev, open(out, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     print(json.dumps({k_: ev[k_] for k_ in ("workflow", "chaosCenterRun", "loadgenHttpCodes", "leftoversAfter30s", "cleanupOK")}, ensure_ascii=False, indent=1))
     for c in results:
         print(f"  ChaosResult {c['name']} : {c['phase']} / {c['verdict']} probes={c['probeSuccessPercentage']}% {c['probes']}")
-    print(f"preuve : {os.path.relpath(out, ROOT)}")
+    print(f"preuve : {out}")
+    if fingerprint != fingerprint_end:
+        sys.exit("Sources modifiées pendant l'exécution : preuve non attribuable (sourceFingerprintUnchanged=false).")
 
 
 if __name__ == "__main__":

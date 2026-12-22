@@ -1,0 +1,58 @@
+# J1 example: deploy an image by DIGEST from the local registry and expose it through the shared Gateway.
+# Replace <DIGEST> with the digest printed by `docker push` (sha256:...), <INSTANCE> with your instance name.
+# Namespace j1-config-a is labelled private-cloud-lab.io/gateway-access=true (HTTPRoutes allowed).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+  namespace: j1-config-a
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: hello}
+  template:
+    metadata:
+      labels: {app: hello}
+    spec:
+      containers:
+        - name: hello
+          image: localhost:5000/j1/hello@<DIGEST>
+          ports: [{containerPort: 8080}]
+          env:
+            # Database contract: references only, never values
+            - name: PGHOST
+              valueFrom: {secretKeyRef: {name: pcl-postgres-a, key: PGHOST}}
+            - name: PGPORT
+              valueFrom: {secretKeyRef: {name: pcl-postgres-a, key: PGPORT}}
+            - name: PGDATABASE
+              valueFrom: {secretKeyRef: {name: pcl-postgres-a, key: PGDATABASE}}
+            - name: PGUSER
+              valueFrom: {secretKeyRef: {name: pcl-postgres-a, key: PGUSER}}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: pcl-postgres-a, key: PGPASSWORD}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello
+  namespace: j1-config-a
+spec:
+  selector: {app: hello}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hello
+  namespace: j1-config-a
+spec:
+  parentRefs:
+    - name: shared
+      namespace: pcl-gateway
+      sectionName: http
+  hostnames:
+    - hello.<INSTANCE>.localtest.me
+  rules:
+    - backendRefs:
+        - name: hello
+          port: 80

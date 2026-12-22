@@ -1,69 +1,106 @@
-﻿<#
+﻿#Requires -Version 7.0
+<#
 .SYNOPSIS
-  Point d'entrée unique du laboratoire GitOps de Chaos Engineering (Minikube + Calico + Argo CD + LitmusChaos + Podtato-head).
+  Private Cloud Lab — PowerShell 7 Lifecycle CLI (Windows & Linux).
 .DESCRIPTION
-  Commandes : doctor | vendor | install | start | stop | status | sync | publish | verify [-Chaos] | argocd | portal | app |
-              inventory | profile fragile|resilient | run <experience> | abort | reset | destroy | help
-  Les scripts ne font que le bootstrap, le pilotage et les vérifications : Argo CD déploie les applications.
-  Garde-fous : kubeconfig dédié (.kube/config), contexte 'chaos-lab' vérifié avant chaque action, ports liés à 127.0.0.1.
-.EXAMPLE
-  .\lab.ps1 doctor ; .\lab.ps1 install ; .\lab.ps1 portal ; .\lab.ps1 profile resilient
+  Manages isolated local Kubernetes & GitOps platform instances (Minikube + Calico + git-source + Argo CD),
+  with optional capability modules (e.g., LitmusChaos) and disabled-by-default example packs (e.g., Podtato-head).
+  Guarantees:
+    - Explicit instance identity (-Instance / PCL_INSTANCE) isolating profile, kubeconfig, ports, PIDs, and state.
+    - Zero implicit Git commits, staging (`git add -A`), history rewrites, or pushes to external remotes.
+    - Upstream version-locked dependency retrieval with SHA-256 verification (no repository vendor/ directory).
+    - Strict secret lifecycle protection (never silently regenerates or overwrites persistent service credentials).
 #>
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)][string]$Command = 'help',
     [Parameter(Position = 1, ValueFromRemainingArguments = $true)][string[]]$Rest,
+    [string]$Instance,
+    [int]$PortOffset = 0,
+    [string]$Revision = 'HEAD',
+    [string]$ConfirmInstance,
+    [switch]$IncludeWorkingTree,
+    [switch]$Publish,
     [switch]$Chaos,
-    [switch]$Publish
+    [switch]$All
 )
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'scripts/lib.ps1')
+. (Join-Path $PSScriptRoot 'scripts/runtime/minikube.ps1')
+. (Join-Path $PSScriptRoot 'scripts/secrets.ps1')
+. (Join-Path $PSScriptRoot 'scripts/dependencies.ps1')
 . (Join-Path $PSScriptRoot 'scripts/commands.ps1')
 
 function Show-Help {
 @"
-lab.ps1 <commande>
-  doctor              vérifie les prérequis (matériel, outils, Docker, WSL2/Hyper-V, ports)
-  vendor              récupère et verrouille les dépendances (charts, catalogue, Calico) + régénère verrou/inventaire
-  install             bootstrap complet : minikube+Calico, source Git locale, Argo CD, App of Apps (tout le reste = GitOps)
-  start | stop        démarre / arrête le cluster sans perte de données
-  status              nœuds, applications Argo CD, profil actif
-  sync [-Publish]     refresh Argo CD (et publication Git avec -Publish) ; ne déclenche aucune injection
-  publish             commit + push vers la source Git du cluster (et origin) puis refresh
-  verify [-Chaos]     tests d'acceptation (-Chaos : exécute aussi de vraies injections)
-  argocd | portal | app    port-forwards : https://localhost:8443 | http://localhost:9091 | http://localhost:8080
-  inventory           inventaire exhaustif des fautes (docs/inventory)
-  profile fragile|resilient   change le profil de Podtato-head (commit Git réconcilié par Argo CD)
-  run <experience>    déclenche une expérience publiée dans ChaosCenter (ex: podtato-pod-delete-hat)
-  abort               arrête et nettoie toutes les injections
-  reset               abort + restauration de l'environnement expérimental
-  destroy             supprime le cluster (confirmation explicite)
+Private Cloud Lab CLI (PowerShell 7+)
+
+Usage:
+  pwsh ./lab.ps1 <command> [-Instance <name>] [-PortOffset <n>] [options]
+
+Core Platform Commands:
+  doctor                        Validate host prerequisites, versions, ports, and instance isolation
+  deps [-All]                   Download and verify version-locked upstream dependencies into .work/cache/
+  install [-Revision <rev>]     Bootstrap minimal platform (Minikube + Calico + git-source + Argo CD)
+          [-IncludeWorkingTree]   (optional: publish isolated snapshot including uncommitted dev files)
+  start | stop                  Start or stop the instance without losing persistent volumes
+  status                        Display cluster nodes, enabled modules/examples, and Argo CD status
+  publish [-Revision <rev>]     Publish isolated source snapshot to internal git-source only (never touches Git index/origin)
+  sync [-Publish]               Trigger Argo CD hard reconciliation (optionally publishing internal snapshot first)
+  verify [-Chaos]               Run platform verification suite (reports PASS / FAIL / SKIP separately)
+  argocd                        Open local port-forward to Argo CD UI (127.0.0.1:<ArgoCdPort>)
+  destroy [-ConfirmInstance <n>] Destroy the laboratory instance after validating ownership
+
+Modularity Commands:
+  module list                   List optional platform capability modules and activation state
+  module enable|disable <name>  Enable or disable an optional capability module (e.g., litmus)
+  example list                  List optional example workload packs and activation state
+  example enable|disable <name> Enable or disable an example pack (e.g., podtato-head; requires litmus)
+  example profile podtato-head <fragile|resilient>
+
+Optional Module / Example Access (when enabled):
+  portal                        Open local port-forward to Litmus ChaosCenter (requires 'litmus' module)
+  app                           Open local port-forward to Podtato-head UI (requires 'podtato-head' example)
+  registry                      Open loopback port-forward to the local OCI registry (requires 'registry' module)
+  gateway                       Open loopback port-forward to the shared Gateway (requires 'gateway' module)
+  grafana                       Open local Grafana port-forward (observability module)
 "@ | Write-Host
 }
 
 try {
-    switch ($Command.ToLower()) {
-        'doctor'    { Invoke-Doctor }
-        'vendor'    { Invoke-Vendor }
-        'install'   { Invoke-Install }
-        'start'     { Invoke-Start }
-        'stop'      { Invoke-Stop }
-        'status'    { Invoke-Status }
-        'sync'      { Invoke-Sync -Publish:$Publish }
-        'publish'   { Invoke-Publish }
-        'verify'    { Invoke-Verify -Chaos:$Chaos }
-        'argocd'    { Show-Access 'argocd' }
-        'portal'    { Show-Access 'portal' }
-        'app'       { Show-Access 'app' }
-        'inventory' { Invoke-Inventory }
-        'profile'   { if (-not $Rest) { Stop-Lab "Usage : lab.ps1 profile fragile|resilient" }; Set-Profile -Name $Rest[0] }
-        'run'       { if (-not $Rest) { Stop-Lab "Usage : lab.ps1 run <experience>" }; Invoke-ChaosRun -Name $Rest[0] }
-        'abort'     { Invoke-Abort }
-        'reset'     { Invoke-Reset }
-        'destroy'   { Invoke-Destroy }
-        default     { Show-Help }
+    $cmd = $Command.ToLowerInvariant()
+    if ($cmd -in @('help', '-h', '--help', '/?')) {
+        Show-Help
+        exit 0
+    }
+
+    [void](Initialize-LabContext -Instance $Instance -PortOffset $PortOffset)
+
+    switch ($cmd) {
+        'doctor'  { Invoke-Doctor }
+        'deps'    { [void](Invoke-Deps -All:$All) }
+        'install' { Invoke-Install -Revision $Revision -IncludeWorkingTree:$IncludeWorkingTree }
+        'start'   { Invoke-Start }
+        'stop'    { Invoke-Stop }
+        'status'  { Invoke-Status }
+        'publish' { [void](Invoke-Publish -Revision $Revision -IncludeWorkingTree:$IncludeWorkingTree) }
+        'sync'    { Invoke-Sync -Publish:$Publish -Revision $Revision -IncludeWorkingTree:$IncludeWorkingTree }
+        'verify'  { Invoke-Verify -Chaos:$Chaos }
+        'argocd'  { Show-Access -Target 'argocd' }
+        'portal'  { Show-Access -Target 'portal' }
+        'app'     { Show-Access -Target 'app' }
+        'registry' { Show-Access -Target 'registry' }
+        'gateway' { Show-Access -Target 'gateway' }
+        'grafana' { Show-Access -Target 'grafana' }
+        'module'  { Invoke-ModuleCommand -ArgsList $Rest }
+        'example' { Invoke-ExampleCommand -ArgsList $Rest }
+        'destroy' { Invoke-Destroy -ConfirmInstance $ConfirmInstance }
+        default   { Stop-Lab "Unknown command '$Command'. Run 'pwsh ./lab.ps1 help' for usage." }
     }
 } catch {
-    Write-Log $_.Exception.Message 'ERROR'
+    if (-not $_.Exception.Message) {
+        Write-Error $_
+    }
     exit 1
 }

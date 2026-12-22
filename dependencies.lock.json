@@ -1,0 +1,375 @@
+{
+  "schemaVersion": 1,
+  "platform": {
+    "name": "private-cloud-lab",
+    "kubernetesVersion": "v1.34.0",
+    "powershellMinVersion": "7.0",
+    "minikubeMinVersion": "1.39.0",
+    "helmMinVersion": "3.16.0",
+    "containerRuntime": "containerd"
+  },
+  "artifacts": [
+    {
+      "id": "calico",
+      "name": "Project Calico CNI Manifest",
+      "scope": "core",
+      "kind": "manifest",
+      "version": "v3.31.7",
+      "appVersion": "v3.31.7",
+      "upstreamUrl": "https://raw.githubusercontent.com/projectcalico/calico/v3.31.7/manifests/calico.yaml",
+      "fileName": "calico-v3.31.7.yaml",
+      "sha256": "d6d8a489a4ed8e5b8efd8b339047b496ca657b55ee2e3618e791507b0a853e8d",
+      "license": "Apache-2.0",
+      "localPatches": [],
+      "transformations": []
+    },
+    {
+      "id": "argo-cd",
+      "name": "Argo CD Helm Chart",
+      "scope": "core",
+      "kind": "helm-tgz",
+      "version": "10.20.4",
+      "appVersion": "v3.6.4",
+      "upstreamRepository": "https://argoproj.github.io/argo-helm",
+      "upstreamUrl": "https://github.com/argoproj/argo-helm/releases/download/argo-cd-10.20.4/argo-cd-10.20.4.tgz",
+      "fileName": "argo-cd-10.20.4.tgz",
+      "archiveSubpath": "argo-cd",
+      "sha256": "e4bff97cb24481fdc6a55b5b9a9ce23df4e77b02e4d8319c3bd9c17d78038707",
+      "license": "Apache-2.0",
+      "localPatches": [],
+      "transformations": [
+        "Configured via platform/argocd/values.yaml (Dex, Notifications, Redis-HA, and ApplicationSet disabled for minimal footprint; annotation resource tracking enabled)"
+      ]
+    },
+    {
+      "id": "litmus-helm",
+      "name": "LitmusChaos Helm Charts (litmus 3.30.0 & litmus-agent 3.30.1)",
+      "scope": "module:litmus",
+      "kind": "git-tarball",
+      "version": "3.30.0",
+      "appVersion": "3.30.0",
+      "commit": "b8135ef09e9c033182f331cd40028d71dd7f54b0",
+      "upstreamRepository": "https://github.com/litmuschaos/litmus-helm.git",
+      "upstreamUrl": "https://github.com/litmuschaos/litmus-helm/archive/b8135ef09e9c033182f331cd40028d71dd7f54b0.tar.gz",
+      "fileName": "litmus-helm-b8135ef0.tar.gz",
+      "archiveRoot": "litmus-helm-b8135ef09e9c033182f331cd40028d71dd7f54b0",
+      "charts": [
+        {
+          "name": "litmus",
+          "chartVersion": "3.30.0",
+          "subpath": "charts/litmus"
+        },
+        {
+          "name": "litmus-agent",
+          "chartVersion": "3.30.1",
+          "subpath": "charts/litmus-agent"
+        }
+      ],
+      "sha256": "a6ab4c00d716d0eb1f87e52224135f39adb2f286f10d303eb9d8f34b2848446f",
+      "license": "Apache-2.0",
+      "transitiveNotes": [
+        "Includes Bitnami mongodb 12.1.11 subchart referencing bitnamilegacy/mongodb:8.0.13-debian-12-r0 (MongoDB SSPL-1.0)"
+      ],
+      "localPatches": [],
+      "transformations": [
+        "Configured via modules/litmus/values/platform.yaml and modules/litmus/values/agent.yaml"
+      ]
+    },
+    {
+      "id": "chaos-charts",
+      "name": "LitmusChaos Upstream Fault Catalog",
+      "scope": "module:litmus",
+      "kind": "git-tarball",
+      "version": "3.30.0",
+      "appVersion": "3.30.0",
+      "commit": "3d485c7854aeabcf136118ff54b78434a1a14099",
+      "upstreamRepository": "https://github.com/litmuschaos/chaos-charts.git",
+      "upstreamUrl": "https://github.com/litmuschaos/chaos-charts/archive/3d485c7854aeabcf136118ff54b78434a1a14099.tar.gz",
+      "fileName": "chaos-charts-3.30.0.tar.gz",
+      "archiveRoot": "chaos-charts-3d485c7854aeabcf136118ff54b78434a1a14099",
+      "sha256": "74f58ba27d3b403a71daa18375b02cb07d6dc808e017adb56ad3d92c16499bc4",
+      "license": "Apache-2.0",
+      "localPatches": [],
+      "transformations": [
+        "Registry prefix litmuschaos.docker.scarf.sh/ rewritten to docker.io/ to eliminate telemetry proxy",
+        "ChaosExperiment manifests stamped with metadata.namespace=litmus and SkipDryRunOnMissingResource=true during module staging"
+      ]
+    },
+    {
+      "id": "podtato-head",
+      "name": "CNCF Podtato-head Example Helm Chart",
+      "scope": "example:podtato-head",
+      "kind": "git-tarball",
+      "version": "0.2.7",
+      "appVersion": "0.2.7",
+      "commit": "300ef723d49b950b21ddfc9f523bf547d9424c6c",
+      "upstreamRepository": "https://github.com/podtato-head/podtato-head.git",
+      "upstreamUrl": "https://github.com/podtato-head/podtato-head/archive/300ef723d49b950b21ddfc9f523bf547d9424c6c.tar.gz",
+      "fileName": "podtato-head-300ef723.tar.gz",
+      "archiveRoot": "podtato-head-300ef723d49b950b21ddfc9f523bf547d9424c6c",
+      "archiveSubpath": "delivery/chart",
+      "sha256": "073883405beb18a21a1bcd4642c2c440634aadee00c0680e4ead74022c1f46fa",
+      "license": "Apache-2.0",
+      "localPatches": [
+        "examples/podtato-head/patches/podtato-head-probes.patch"
+      ],
+      "transformations": [
+        "Applies podtato-head-probes.patch to expose configurable livenessProbe/readinessProbe in values"
+      ]
+    },
+    {
+      "id": "gateway-api",
+      "name": "Kubernetes Gateway API CRDs (standard channel)",
+      "scope": "module:gateway",
+      "kind": "manifest",
+      "version": "v1.7.1",
+      "appVersion": "v1.7.1",
+      "upstreamUrl": "https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/standard-install.yaml",
+      "fileName": "gateway-api-standard-install-v1.7.1.yaml",
+      "sha256": "cf9ea2a1d53aec68bacc6cc47985cdd8143b6fb217ef6e6944693555acb67f54",
+      "license": "Apache-2.0",
+      "localPatches": [],
+      "transformations": [
+        "Published unchanged to internal upstream-charts.git under manifests/gateway-api/ (pinned SHA)"
+      ]
+    }
+  ],
+  "containerImages": {
+    "core": [
+      {
+        "component": "minikube-node",
+        "image": "gcr.io/k8s-minikube/kicbase:v0.0.51",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "minikube-storage",
+        "image": "gcr.io/k8s-minikube/storage-provisioner:v5",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "calico-cni",
+        "image": "quay.io/calico/node:v3.31.7",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "calico-cni",
+        "image": "quay.io/calico/cni:v3.31.7",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "calico-cni",
+        "image": "quay.io/calico/kube-controllers:v3.31.7",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "git-source",
+        "image": "alpine/git:2.47.2",
+        "license": "MIT / GPL-2.0-only (git binary)"
+      },
+      {
+        "component": "argocd",
+        "image": "quay.io/argoproj/argocd:v3.6.4",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "argocd-redis",
+        "image": "ecr-public.aws.com/docker/library/redis:8.6.4-alpine",
+        "license": "RSALv2 / SSPLv1 / AGPL-3.0-only"
+      },
+      {
+        "component": "verify-fixtures",
+        "image": "nginx:1.27-alpine",
+        "license": "BSD-2-Clause"
+      },
+      {
+        "component": "verify-fixtures",
+        "image": "busybox:1.37",
+        "license": "GPL-2.0-only"
+      }
+    ],
+    "module:litmus": [
+      {
+        "component": "litmus-portal",
+        "image": "docker.io/litmuschaos/litmusportal-frontend:3.30.0",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-portal",
+        "image": "docker.io/litmuschaos/litmusportal-server:3.30.0",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-portal",
+        "image": "docker.io/litmuschaos/litmusportal-auth-server:3.30.0",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-wait",
+        "image": "docker.io/litmuschaos/mongo:6",
+        "license": "SSPL-1.0",
+        "note": "Upstream mirror publishes major tag :6 only"
+      },
+      {
+        "component": "litmus-mongodb",
+        "image": "docker.io/bitnamilegacy/mongodb:8.0.13-debian-12-r0",
+        "license": "Apache-2.0 chart / SSPL-1.0 MongoDB",
+        "note": "Legacy Bitnami archive image required by upstream litmus 3.30.0 subchart"
+      },
+      {
+        "component": "litmus-mongodb",
+        "image": "docker.io/bitnamilegacy/os-shell:12-debian-12-r51",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-agent",
+        "image": "docker.io/litmuschaos/chaos-operator:3.30.0",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-agent",
+        "image": "docker.io/litmuschaos/chaos-exporter:3.30.0",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-agent",
+        "image": "docker.io/litmuschaos/litmusportal-event-tracker:3.30.0",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-agent",
+        "image": "docker.io/litmuschaos/litmusportal-subscriber:3.30.0",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-workflows",
+        "image": "docker.io/litmuschaos/workflow-controller:v3.3.1",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-workflows",
+        "image": "docker.io/litmuschaos/argoexec:v3.3.1",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-runners",
+        "image": "docker.io/litmuschaos/chaos-runner:3.30.0",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-runners",
+        "image": "docker.io/litmuschaos/go-runner:3.30.0",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-runners",
+        "image": "docker.io/litmuschaos/py-runner:3.30.0",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-jobs",
+        "image": "docker.io/litmuschaos/litmus-checker:3.30.0",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-jobs",
+        "image": "docker.io/litmuschaos/k8s:3.30.0",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "litmus-jobs",
+        "image": "alpine/k8s:1.34.1",
+        "license": "Apache-2.0 / MIT"
+      }
+    ],
+    "example:podtato-head": [
+      {
+        "component": "podtato-head",
+        "image": "ghcr.io/podtato-head/entry:0.2.7",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "podtato-head",
+        "image": "ghcr.io/podtato-head/hat:0.2.7",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "podtato-head",
+        "image": "ghcr.io/podtato-head/left-arm:0.2.7",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "podtato-head",
+        "image": "ghcr.io/podtato-head/left-leg:0.2.7",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "podtato-head",
+        "image": "ghcr.io/podtato-head/right-arm:0.2.7",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "podtato-head",
+        "image": "ghcr.io/podtato-head/right-leg:0.2.7",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "loadgen",
+        "image": "curlimages/curl:8.11.1",
+        "license": "curl (MIT-like)"
+      }
+    ],
+    "module:registry": [
+      {
+        "component": "registry",
+        "image": "registry:3.1.4@sha256:5899cc96578f6bebce9d7cf8a910ced5f15b42ca5914544d2552ba8e89cfb92a",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "registry-push-relay (Docker engine, per instance)",
+        "image": "alpine/socat:1.8.1.3@sha256:9377a8c05fe81402d2f68885eb417d485c02c1456b9ca6b8b60ce09064252908",
+        "license": "GPL-2.0 (socat)"
+      }
+    ],
+    "module:gateway": [
+      {
+        "component": "traefik",
+        "image": "traefik:v3.8.3@sha256:06107e29a84b949f5c194b49407c5d09370ebc7e43d4fb1ae2b4652231cf7fb7",
+        "license": "MIT"
+      }
+    ],
+    "module:postgres": [
+      {
+        "component": "postgresql",
+        "image": "postgres:17.12-alpine3.25@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325",
+        "license": "PostgreSQL"
+      }
+    ],
+    "module:observability": [
+      {
+        "component": "mimir",
+        "image": "grafana/mimir:2.17.1@sha256:f97a1a6885a0c8ee80bc8f14343183dd67e9786cfbc18198d9a4138354fda55e",
+        "license": "AGPL-3.0"
+      },
+      {
+        "component": "tempo",
+        "image": "grafana/tempo:2.9.0@sha256:65a5789759435f1ef696f1953258b9bbdb18eb571d5ce711ff812d2e128288a4",
+        "license": "AGPL-3.0"
+      },
+      {
+        "component": "loki",
+        "image": "grafana/loki:3.6.3@sha256:cd6e176883a90c21755f0315688668991634143423f75bdedfef41441b0fdc3c",
+        "license": "AGPL-3.0"
+      },
+      {
+        "component": "otel",
+        "image": "otel/opentelemetry-collector-contrib:0.142.0@sha256:38c349c3b7a2fd7ea46700cde8fa13d35b699ef2ce245bdf34dae2a413512f76",
+        "license": "Apache-2.0"
+      },
+      {
+        "component": "grafana",
+        "image": "grafana/grafana:12.3.1@sha256:2175aaa91c96733d86d31cf270d5310b278654b03f5718c59de12a865380a31f",
+        "license": "AGPL-3.0"
+      }
+    ]
+  }
+}

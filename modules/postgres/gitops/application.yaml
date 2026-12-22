@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: postgres
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: module-postgres
+  sources:
+    - repoURL: git://git-source.git-source.svc.cluster.local:9418/platform.git
+      targetRevision: main
+      path: modules/postgres/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pcl-postgres
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true

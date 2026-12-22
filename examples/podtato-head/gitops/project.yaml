@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: example-podtato-head
+  namespace: argocd
+spec:
+  description: Optional Podtato-head example pack and its chaos scenarios (requires 'litmus' module).
+  sourceRepos:
+    - git://git-source.git-source.svc.cluster.local:9418/platform.git
+    - git://git-source.git-source.svc.cluster.local:9418/upstream-charts.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: podtato-head
+    - server: https://kubernetes.default.svc
+      namespace: litmus
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding

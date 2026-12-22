@@ -1,0 +1,30 @@
+# Platform PostgreSQL namespace and the two student namespaces (configurations A and B).
+# Credentials are NOT in Git: Secrets are created by `lab.ps1` (scripts/secrets.ps1 lifecycle engine)
+# before publication: pcl-postgres/{pcl-postgres-admin,pcl-postgres-roles}, j1-config-a/pcl-postgres-a,
+# j1-config-b/pcl-postgres-b. Student namespaces may attach HTTPRoutes to the shared gateway.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pcl-postgres
+  labels:
+    app.kubernetes.io/part-of: private-cloud-lab
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: j1-config-a
+  labels:
+    app.kubernetes.io/part-of: private-cloud-lab
+    private-cloud-lab.io/gateway-access: "true"
+    private-cloud-lab.io/postgres-client: "true"
+    private-cloud-lab.io/postgres-config: a
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: j1-config-b
+  labels:
+    app.kubernetes.io/part-of: private-cloud-lab
+    private-cloud-lab.io/gateway-access: "true"
+    private-cloud-lab.io/postgres-client: "true"
+    private-cloud-lab.io/postgres-config: b

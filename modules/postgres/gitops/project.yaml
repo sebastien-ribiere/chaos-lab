@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: module-postgres
+  namespace: argocd
+spec:
+  description: Optional PostgreSQL capability module with isolated configurations A/B (J1, ADR-0021).
+  sourceRepos:
+    - git://git-source.git-source.svc.cluster.local:9418/platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: pcl-postgres
+    - server: https://kubernetes.default.svc
+      namespace: j1-config-a
+    - server: https://kubernetes.default.svc
+      namespace: j1-config-b
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace

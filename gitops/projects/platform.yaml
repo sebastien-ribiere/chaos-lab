@@ -1,0 +1,19 @@
+# Core Platform AppProject — strictly scoped to platform foundation namespaces.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: Private Cloud Lab minimal platform foundation (Argo CD self-management and core control plane).
+  sourceRepos:
+    - git://git-source.git-source.svc.cluster.local:9418/platform.git
+    - git://git-source.git-source.svc.cluster.local:9418/upstream-charts.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+    - server: https://kubernetes.default.svc
+      namespace: git-source
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'

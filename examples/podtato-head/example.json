@@ -1,0 +1,16 @@
+{
+  "name": "podtato-head",
+  "type": "example",
+  "defaultEnabled": false,
+  "requiresModules": [
+    "litmus"
+  ],
+  "upstreamArtifacts": [
+    "podtato-head"
+  ],
+  "profiles": [
+    "resilient",
+    "fragile"
+  ],
+  "description": "CNCF Podtato-head demo microservices pack with fragile/resilient profiles and 42 declarative LitmusChaos scenarios."
+}

@@ -1,7 +1,18 @@
 {
-  "Topology": "auto",
+  "InstanceName": "pcl",
+  "Profile": "minimal",
+  "Nodes": 1,
   "Cpus": 4,
-  "MemoryMb": 6144,
-  "DiskSize": "30g",
-  "KubernetesVersion": "v1.34.0"
+  "MemoryMb": 4096,
+  "DiskSize": "20g",
+  "KubernetesVersion": "v1.34.0",
+  "Driver": "docker",
+  "Runtime": "containerd",
+  "Ports": {
+    "ArgoCd": 8443,
+    "Litmus": 9091,
+    "ExampleApp": 8080,
+    "Registry": 5050,
+    "Gateway": 8088
+  }
 }

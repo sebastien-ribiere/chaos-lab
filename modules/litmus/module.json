@@ -1,0 +1,12 @@
+{
+  "name": "litmus",
+  "type": "capability",
+  "defaultEnabled": false,
+  "requiresModules": [],
+  "upstreamArtifacts": [
+    "litmus-helm",
+    "chaos-charts"
+  ],
+  "minRecommendedMemoryMb": 6144,
+  "description": "Optional Chaos Engineering capability (LitmusChaos 3.30.0 ChaosCenter, Agent, CRDs, and local ChaosHub)."
+}

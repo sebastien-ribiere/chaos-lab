@@ -16,10 +16,11 @@ import json, os, subprocess, sys
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "apps/podtato-head/chaos/environment.yaml")
-KUBE = ["kubectl", "--kubeconfig", os.path.join(ROOT, ".kube/config"), "--context", "chaos-lab"]
+INSTANCE = os.environ.get("PCL_INSTANCE", "pcl")
+OUT = os.path.join(ROOT, "examples/podtato-head/chaos/environment.yaml")
+KUBE = ["kubectl", "--kubeconfig", os.path.join(ROOT, f".work/instances/{INSTANCE}/kubeconfig"), "--context", INSTANCE]
 APP_NS, CHAOS_NS, RELEASE = "podtato-head", "litmus", "podtato-head"
-CHART = os.path.join(ROOT, "vendor/charts/podtato-head")
+CHART = os.path.join(ROOT, ".work/cache/dependencies/extracted/podtato-head-0.2.7/podtato-head")
 PROFILES = ("fragile", "resilient")
 # Chemin du socket CRI par runtime : valeur par défaut de chaque runtime, vérifiée sur les nœuds minikube
 # (/etc/containerd/config.toml : [grpc] address = "/run/containerd/containerd.sock").
@@ -36,8 +37,8 @@ def kget(*args):
 
 def render(profile):
     out = run(["helm", "template", RELEASE, CHART, "-n", APP_NS,
-               "-f", os.path.join(ROOT, "apps/podtato-head/values/common.yaml"),
-               "-f", os.path.join(ROOT, f"apps/podtato-head/profiles/{profile}.yaml")])
+               "-f", os.path.join(ROOT, "examples/podtato-head/values/common.yaml"),
+               "-f", os.path.join(ROOT, f"examples/podtato-head/profiles/{profile}.yaml")])
     return [d for d in yaml.safe_load_all(out) if d]
 
 

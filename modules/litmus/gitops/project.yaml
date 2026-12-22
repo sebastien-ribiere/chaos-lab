@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: module-litmus
+  namespace: argocd
+spec:
+  description: Optional LitmusChaos 3.30.0 platform capability module.
+  sourceRepos:
+    - git://git-source.git-source.svc.cluster.local:9418/platform.git
+    - git://git-source.git-source.svc.cluster.local:9418/upstream-charts.git
+    - git://git-source.git-source.svc.cluster.local:9418/chaos-charts.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: litmus
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'

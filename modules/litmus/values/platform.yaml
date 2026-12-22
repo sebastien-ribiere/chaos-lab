@@ -1,0 +1,44 @@
+# Optional LitmusChaos ChaosCenter Helm values (upstream chart litmus 3.30.0).
+# Secrets are provisioned out-of-Git by scripts/secrets.ps1 only when the 'litmus' module is enabled.
+existingSecret: litmus-admin-secret
+allowedOrigins: ".*"
+adminConfig:
+  VERSION: "3.30.0"
+image:
+  imageRegistryName: docker.io/litmuschaos
+portal:
+  frontend:
+    image: {tag: 3.30.0, pullPolicy: IfNotPresent}
+    resources:
+      requests: {cpu: 20m, memory: 64Mi}
+      limits: {memory: 192Mi}
+  server:
+    waitForMongodb:
+      image: {repository: mongo, tag: "6", pullPolicy: IfNotPresent}
+    graphqlServer:
+      image: {tag: 3.30.0, pullPolicy: IfNotPresent}
+      resources:
+        requests: {cpu: 50m, memory: 128Mi}
+        limits: {memory: 512Mi}
+    authServer:
+      image: {tag: 3.30.0, pullPolicy: IfNotPresent}
+      resources:
+        requests: {cpu: 50m, memory: 128Mi}
+        limits: {memory: 256Mi}
+mongodb:
+  enabled: true
+  image: {registry: docker.io, repository: bitnamilegacy/mongodb, tag: 8.0.13-debian-12-r0}
+  global: {security: {allowInsecureImages: true}}
+  architecture: replicaset
+  replicaCount: 1
+  arbiter: {enabled: false}
+  extraFlags:
+    - "--wiredTigerCacheSizeGB=0.25"
+  auth:
+    enabled: true
+    rootUser: root
+    existingSecret: litmus-mongodb-auth
+  persistence: {enabled: true, size: 4Gi}
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 768Mi}

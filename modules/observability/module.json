@@ -1,0 +1,9 @@
+{
+  "name": "observability",
+  "type": "capability",
+  "defaultEnabled": false,
+  "requiresModules": [],
+  "upstreamArtifacts": [],
+  "minRecommendedMemoryMb": 8192,
+  "description": "Local OTLP ingestion, Mimir, Loki, Tempo and Grafana"
+}

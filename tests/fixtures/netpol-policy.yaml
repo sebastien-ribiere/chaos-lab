@@ -1,6 +1,6 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: web-allow-only-allowed, namespace: netpol-test}
+metadata: {name: web-allow-only-allowed}
 spec:
   podSelector: {matchLabels: {app: web}}
   policyTypes: [Ingress]

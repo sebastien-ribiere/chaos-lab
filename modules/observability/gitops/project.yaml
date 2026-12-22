@@ -1,0 +1,12 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: module-observability
+  namespace: argocd
+spec:
+  description: Local telemetry
+  sourceRepos:
+    - git://git-source.git-source.svc.cluster.local:9418/platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: pcl-observability

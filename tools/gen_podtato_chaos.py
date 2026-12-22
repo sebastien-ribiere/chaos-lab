@@ -18,8 +18,8 @@ import json, os, shutil, sys
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CH = os.path.join(ROOT, "apps/podtato-head/chaos")
-HUB = os.path.join(ROOT, "vendor/chaos-charts/faults/kubernetes")
+CH = os.path.join(ROOT, "examples/podtato-head/chaos")
+HUB = os.path.join(ROOT, ".work/cache/dependencies/extracted/chaos-charts-3.30.0/hub/faults/kubernetes")
 ENV = yaml.safe_load(open(os.path.join(CH, "environment.yaml"), encoding="utf-8"))
 APP, CL = ENV["application"], ENV["cluster"]
 NS_APP, NS_INFRA = APP["namespace"], CL["chaosNamespace"]
@@ -558,7 +558,7 @@ def main():
            "faults": {"used": sorted(used_faults), "notApplicable": NOT_APPLICABLE}, "experiments": catalog}
     json.dump(inv, open(os.path.join(ROOT, "docs/inventory/podtato-experiments.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     rows = ["# Catalogue des expériences Podtato-head (généré)", "",
-            "Généré par `tools/gen_podtato_chaos.py` depuis `apps/podtato-head/chaos/environment.yaml` (faits découverts par `tools/discover_env.py`). "
+            "Généré par `tools/gen_podtato_chaos.py` depuis `examples/podtato-head/chaos/environment.yaml` (faits découverts par `tools/discover_env.py`). "
             "Détail complet (tous les paramètres) : `podtato-experiments.json` et annotations `chaos-lab/*` des WorkflowTemplate.", "",
             f"{len(catalog)} expériences : " + ", ".join(f"{c} = {sum(1 for x in catalog if x['category'] == c)}" for c in ("workloads", "network", "infrastructure", "composed")) + ".", "",
             "| Expérience | Catégorie | Fault(s) | Cible | Intensité | Durée | Risque | Confirmation |", "|---|---|---|---|---|---|---|---|"]

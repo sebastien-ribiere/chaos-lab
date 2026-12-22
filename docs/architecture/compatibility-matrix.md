@@ -1,33 +1,21 @@
-# Matrice de compatibilité
+# Compatibility Matrix
 
-Versions **réellement déployées et testées** dans ce dépôt (source : `versions.lock.yaml`). Date de l'audit : 2026-12-03.
+Versions recorded in [`dependencies.lock.json`](../../dependencies.lock.json) as of Mission L01.
 
-| Composant | Version | Source / vérification | Compatibilité vérifiée |
-|---|---|---|---|
-| Kubernetes | v1.34.0 | `minikube start --kubernetes-version` | Argo CD 10.20.4 exige >= 1.25 ; Calico 3.31 ; chart Litmus >= 1.16 |
-| Minikube | 1.39.0 (testé) | `minikube version` | driver docker, runtime containerd 2.x |
-| Runtime | containerd (socket `/run/containerd/containerd.sock`) | `kubectl get nodes -o wide` | requis par container-kill / stress / tc (cf. ADR-0010) |
-| CNI | Calico v3.31.7 (manifest vendorisé) | `vendor/manifests/calico` | test NetworkPolicy deny/allow inter-nœuds : PASS |
-| Helm | 3.16.4 (testé) | `helm version` | charts vendorisés rendus en local et par Argo CD |
-| Argo CD | chart 10.20.4 / app v3.6.4 | `vendor/charts/argo-cd` | auto-gestion + App of Apps + multi-sources (`$ref`) fonctionnels |
-| LitmusChaos ChaosCenter | chart 3.30.0 / app 3.30.0 | `vendor/charts/litmus` | chart aligné sur ses images 3.30.0 (cf. ADR-0003) |
-| Litmus Agent (Chaos Infrastructure) | chart 3.30.1 / app 3.30.0 | `vendor/charts/litmus-agent` | infra `isActive=true`, `isInfraConfirmed=true` |
-| Chaos Operator / Runner / go-runner | 3.30.0 | images `litmuschaos/*:3.30.0` (manifest vérifié) | idem plateforme |
-| Argo Workflows (workflow-controller litmus) | v3.3.1 (fork litmus) | chart litmus-agent | CRD Argo Workflows fournies par le chart agent, **pas** de second Argo Workflows installé |
-| MongoDB | chart bitnami 12.1.11, image bitnamilegacy 8.0.13 | cf. ADR-0005 | réplicaset 1 membre |
-| ChaosHub (chaos-charts) | 3.30.0 (commit 3d485c7) | `vendor/chaos-charts` | 53 fautes, 10 expériences prédéfinies chargées |
-| Podtato-head | 0.2.7 (commit 300ef72) + patch sondes | `vendor/charts/podtato-head` | images `ghcr.io/podtato-head/*:0.2.7` |
+| Component | Locked Version | Origin | License | L01 Verification Status |
+|---|---|---|---|---|
+| **PowerShell** | `>= 7.0` (`7.7.1` tested on Windows 11) | Microsoft PowerShell | MIT | **Verified on Windows 11**; Linux `pwsh` compatibility coded but **not executed on Linux** |
+| **Kubernetes** | `v1.34.0` | Minikube preload | Apache-2.0 | **Verified** on 1-node `minimal` profile |
+| **Minikube** | `>= 1.39.0` (`v1.39.0` tested) | `kubernetes/minikube` | Apache-2.0 | **Verified** (`docker` driver, `containerd 2.3.4`) |
+| **Calico CNI** | `v3.31.7` | `projectcalico/calico` | Apache-2.0 | **Verified** (SHA-256 checked, pod-level `NetworkPolicy` allow/deny PASS) |
+| **Argo CD** | Chart `10.20.4` / App `v3.6.4` | `argoproj/argo-helm` | Apache-2.0 | **Verified** (SHA-256 checked, self-managed `Synced/Healthy`) |
+| **Redis (Argo CD)** | `8.6.4-alpine` | `ecr-public.aws.com/docker/library/redis` | RSALv2 / SSPLv1 / AGPL-3.0-only | **Verified** in minimal core |
+| **Alpine Git (`git-source`)** | `2.47.2` | `docker.io/alpine/git` | MIT / GPL-2.0-only | **Verified** (`--enable=receive-pack` removed, `NetworkPolicy` enforced) |
+| **LitmusChaos (Optional)** | `3.30.0` (Agent `3.30.1`) | `litmuschaos/litmus-helm` & `chaos-charts` | Apache-2.0 (+ MongoDB SSPL-1.0) | **Staging & Kustomize render verified** (53 `ChaosExperiment`s); disabled by default |
+| **Podtato-head (Optional)** | `0.2.7` + probes patch | `podtato-head/podtato-head` | Apache-2.0 | **Patch + Helm render verified** (6 deployments); disabled by default |
 
-## Compatibilité CRD Litmus / Argo Workflows / Argo CD
-- Les CRD Argo Workflows (`workflows`, `workflowtemplates`, `cronworkflows`, `clusterworkflowtemplates`, `workflowtasksets`, `workflowtaskresults`) et Litmus (`chaosengines`, `chaosexperiments`, `chaosresults`, `eventtrackerpolicies`) viennent **uniquement** du chart `litmus-agent` : 10 CRD visibles dans l'application Argo CD `litmus`. Argo CD v3 utilise ses propres CRD (`applications`, `appprojects`, `applicationsets`) : aucun chevauchement de groupes d'API (`argoproj.io` est partagé mais les kinds sont distincts).
-- Server-Side Apply est activé sur les applications (`ServerSideApply=true`) : les CRD Argo Workflows dépassent la limite d'annotation du client-side apply.
+## Host OS Status
 
-## Contraintes d'environnement (à valider sur le laptop Windows)
-| Sujet | Constat | Impact |
-|---|---|---|
-| cgroups | testé ici : cgroup v2 + systemd. Docker Desktop/WSL2 : cgroup v2 par défaut | stress CPU/mémoire via cgroup du pod cible : validé sous cgroup v2 |
-| Socket runtime | les nœuds minikube sont des conteneurs Docker avec containerd | les helpers montent `/run/containerd/containerd.sock` du **nœud minikube**, pas de l'hôte |
-| Fautes réseau (`tc netem`) | nécessitent les modules noyau `sch_netem` côté hôte (noyau WSL2 sous Windows) | **à valider sous Windows** ; validé ici sur noyau Ubuntu 6.8 |
-| Namespaces Linux / privilèges | helpers privilégiés avec `nsenter` dans le netns/pidns des pods cibles | fonctionnent car les nœuds sont des conteneurs privilégiés minikube |
-| Hyper-V / WSL2 | non auditables depuis la machine de développement (Linux) | `lab.ps1 doctor` les vérifie sous Windows |
-| Pas de LoadBalancer | pas de `minikube tunnel` | accès via port-forward (127.0.0.1) uniquement |
+- **Windows 11 + Docker Desktop (WSL2) + PowerShell 7.7.1**: Fully executed and qualified on minimal single-node profile (`pcl-l01-test`).
+- **Linux + PowerShell 7+**: Cross-platform guards (`$IsWindows`, `$IsLinux`, `/proc/meminfo`, `chmod 600`, `/proc/<pid>/cmdline`, `Start-Process` without `-WindowStyle`) are implemented, **but Linux execution has not been tested in L01 and must not be claimed as verified until tested on Linux**.
+- **Windows PowerShell 5.1**: Explicitly discontinued (`#Requires -Version 7.0`).

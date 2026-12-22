@@ -1,0 +1,76 @@
+# Core Argo CD Helm values (upstream chart argo-cd 10.20.4 / app v3.6.4).
+# Shared identically by initial bootstrap (`helm upgrade --install`) and self-managed Application `argocd`.
+global:
+  domain: localhost
+crds:
+  install: true
+  keep: true
+dex:
+  enabled: false
+notifications:
+  enabled: false
+redis-ha:
+  enabled: false
+applicationSet:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 192Mi
+redis:
+  enabled: true
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 192Mi
+configs:
+  params:
+    server.insecure: false
+  cm:
+    application.resourceTrackingMethod: annotation
+    timeout.reconciliation: 120s
+    resource.exclusions: |
+      - apiGroups: ["", "discovery.k8s.io"]
+        kinds: ["Endpoints", "EndpointSlice"]
+      - apiGroups: ["coordination.k8s.io"]
+        kinds: ["Lease"]
+    # Inert optional-module health evaluators (active only if optional 'litmus' module CRDs are installed)
+    resource.customizations.health.litmuschaos.io_ChaosEngine: |
+      hs = {}
+      if obj.spec ~= nil and obj.spec.engineState == "active" then
+        local st = obj.status and obj.status.engineStatus or ""
+        if st == "completed" then
+          hs.status = "Healthy"; hs.message = "injection completed"
+        else
+          hs.status = "Progressing"; hs.message = "injection in progress (" .. st .. ")"
+        end
+      else
+        hs.status = "Healthy"; hs.message = "declarative engine stopped (manual trigger only)"
+      end
+      return hs
+    resource.customizations.health.litmuschaos.io_ChaosExperiment: |
+      return { status = "Healthy", message = "fault definition installed" }
+server:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+controller:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 768Mi
+repoServer:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi

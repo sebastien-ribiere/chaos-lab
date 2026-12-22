@@ -1,59 +1,113 @@
-# Source Git locale du laboratoire (bootstrap, hors Argo CD -> pas de dépendance circulaire).
-# Sert le dépôt via git:// (lecture seule côté Argo CD ; le push est fait par `lab.ps1 publish` via port-forward).
+# Internal GitOps repository service (bootstrap component outside Argo CD to avoid circular bootstrap dependency).
+# Serves bare repositories read-only over git:// (:9418) to Argo CD (and optional ChaosHub).
+# Updates are pushed exclusively via isolated Git bundles over `kubectl exec -i` (receive-pack is disabled).
 apiVersion: v1
 kind: Namespace
 metadata:
   name: git-source
-  labels: {app.kubernetes.io/part-of: chaos-lab-bootstrap}
+  labels:
+    app.kubernetes.io/part-of: private-cloud-lab
+    kubernetes.io/metadata.name: git-source
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: {name: git-data, namespace: git-source}
+metadata:
+  name: git-data
+  namespace: git-source
 spec:
   accessModes: [ReadWriteOnce]
-  resources: {requests: {storage: 1Gi}}
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: git-source-ingress
+  namespace: git-source
+spec:
+  podSelector:
+    matchLabels:
+      app: git-source
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: argocd
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: litmus
+      ports:
+        - protocol: TCP
+          port: 9418
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: git-source, namespace: git-source, labels: {app: git-source}}
+metadata:
+  name: git-source
+  namespace: git-source
+  labels:
+    app: git-source
 spec:
   replicas: 1
-  strategy: {type: Recreate}
-  selector: {matchLabels: {app: git-source}}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: git-source
   template:
-    metadata: {labels: {app: git-source}}
+    metadata:
+      labels:
+        app: git-source
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: git-daemon
-          image: alpine/git:2.47.2
+          # Dedicated image built locally from bootstrap/git-source/image (pinned base digest, verified package lock)
+          # and loaded into the node by `lab.ps1`; the tag is derived from the build context content (ADR-0017).
+          # git and git-daemon are part of the image: nothing is installed when the pod starts.
+          image: pcl/git-source:2.49.1-97240d38f28d2ff4
+          imagePullPolicy: Never
           command: ["sh", "-c"]
           args:
             - |
               set -e
-              # git-daemon n'est pas dans l'image : téléchargé UNE fois (avec retries, le réseau du pod peut
-              # ne pas être prêt juste après un redémarrage du nœud) dans un cache sur le PVC, puis installé hors ligne.
-              C=/data/.apk-cache
-              if [ ! -f $C/.complete ]; then
-                rm -rf $C.tmp; mkdir -p $C.tmp; n=0
-                until apk fetch --no-cache -R -o $C.tmp git-daemon >/dev/null; do
-                  n=$((n+1)); [ $n -ge 30 ] && { echo "apk fetch git-daemon : échec"; exit 1; }
-                  echo "apk fetch git-daemon : réseau indisponible, nouvelle tentative $n/30"; sleep 5
-                done
-                rm -rf $C; mv $C.tmp $C; touch $C/.complete
-              fi
-              apk add --no-network --allow-untrusted $C/*.apk >/dev/null
-              for r in chaos-lab chaos-charts; do [ -d /data/$r.git ] || git init -q --bare --initial-branch=main /data/$r.git; done
+              for r in platform upstream-charts; do
+                [ -d "/data/$r.git" ] || git init -q --bare --initial-branch=main "/data/$r.git"
+              done
               git config --global --add safe.directory '*'
-              exec git daemon --base-path=/data --export-all --enable=receive-pack --reuseaddr --verbose --port=9418
-          ports: [{containerPort: 9418, name: git}]
-          volumeMounts: [{name: data, mountPath: /data}]
-          readinessProbe: {tcpSocket: {port: 9418}, periodSeconds: 3}
-          resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 256Mi}}
-      volumes: [{name: data, persistentVolumeClaim: {claimName: git-data}}]
+              exec git daemon --base-path=/data --export-all --reuseaddr --verbose --port=9418
+          ports:
+            - containerPort: 9418
+              name: git
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            tcpSocket:
+              port: 9418
+            periodSeconds: 3
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: git-data
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: git-source, namespace: git-source}
+metadata:
+  name: git-source
+  namespace: git-source
 spec:
-  selector: {app: git-source}
-  ports: [{name: git, port: 9418, targetPort: 9418}]
+  selector:
+    app: git-source
+  ports:
+    - name: git
+      port: 9418
+      targetPort: 9418
