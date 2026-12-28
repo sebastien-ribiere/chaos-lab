@@ -6,6 +6,73 @@ existant dans ce namespace et Podtato-Head dans `podtato-head`. Aucun Secret, co
 droit RBAC ou composant du portail n'est créé. Les fichiers de `../chaos` restent
 indépendants. Les neuf fautes d'infrastructure sont exclues de ce pack.
 
+## Rendre un scénario avec Helm
+
+Le [chart](Chart.yaml) lit directement les fichiers `engines/` et `experiments/`.
+Le rendu sélectionne un seul moteur et conserve ses sondes. Il reste arrêté par
+défaut. Les commandes ci-dessous affichent les ressources sans les appliquer.
+Elles s'exécutent depuis la racine du dépôt avec PowerShell 7 et Helm 3.17.3.
+
+```powershell
+$pack = 'examples/podtato-head/headless'
+helm template demo $pack -n litmus -f "$pack/scenarios/label.yaml" -f "$pack/scenarios/labels.yaml"
+```
+
+| Mode | Sélection | Disponibilité |
+|---|---|---|
+| [label](scenarios/label.yaml) par défaut | Litmus sélectionne à l'exécution selon le composant du scénario. Aucun TARGET_PODS. | 29 scénarios, rendu Argo CD possible |
+| [explicit](scenarios/explicit.yaml) | Liste de noms dédupliqués dans TARGET_PODS. Vérifier soi-même que chaque pod appartient à la cible. | 26 scénarios, rendu hors ligne |
+| [service](scenarios/service.yaml) | Helm cherche un backend prêt à l'instant du rendu. | 26 scénarios, connexion API obligatoire |
+
+CE-08 (partition réseau) et CE-11/12 (nombre de réplicas) n'acceptent que
+`label`. Le moteur CE-01 vise 50 % des pods éligibles de hat, soit un sur deux
+si deux réplicas sont présents. Les hypothèses des scénarios supposent le mode
+label. Une cible nommée modifie le périmètre et peut disparaître après la première
+suppression. Pour les suppressions répétées de CE-05, conserver le mode label.
+
+### Choisir le scénario et la stratégie
+
+```powershell
+# Remplacer les deux noms fictifs par des pods du composant hat.
+helm template demo $pack -n litmus --set target.mode=explicit --set-string 'target.pods[0]=hat-a,target.pods[1]=hat-b'
+
+# Résoudre le Service du frontal de CE-07 sur une instance dédiée.
+$instance = 'chaos-lab'
+helm template demo $pack -n litmus --set scenario=ce-07-entrypoint-loss -f "$pack/scenarios/service.yaml" --dry-run=server --kubeconfig ".work/instances/$instance/kubeconfig" --kube-context $instance
+```
+
+Le nom du Service est celui du composant sauf surcharge de `target.service`.
+L'identité Helm doit pouvoir lister les EndpointSlices et lire les pods dans
+`podtato-head`. Le helper trie les noms des références Pod prêtes hors terminaison,
+puis vérifie les labels du premier pod. Une incohérence ou une cible absente
+interrompt le rendu. Refaire la découverte juste avant le test. Le rendu standard
+d'Argo CD n'a pas accès à ces lectures.
+
+### Paramètres
+
+Voir [values.yaml](values.yaml) et [l'exemple de labels](scenarios/labels.yaml).
+Les labels spécifiques du moteur, du runner, de l'expérience et du Job priment
+sur les labels communs. `target.labels` ajoute des contraintes à la sélection du
+composant. `engine.env` et `experiment.defaults` modifient les variables par nom.
+Utiliser `engine.serviceAccount` pour le compte existant. `experiment.image` ne
+change que l'image du Job. Contrôler les images des helpers séparément.
+
+Si l'expérience existe déjà, ajouter `--set experiment.create=false` pour éviter
+de gérer la même ressource depuis deux releases. Le namespace de la release doit
+être celui de Litmus. Garder `engine.state=stop` dans Git et déclencher manuellement
+après revue. Les scripts Python existants restent indépendants de ces valeurs Helm.
+
+### Vérification hors ligne
+
+```powershell
+helm lint $pack --strict
+python "$pack/test_helm.py"
+```
+
+Les tests comparent les ressources rendues aux sources, puis interrogent une API
+simulée sur la boucle locale avec un kubeconfig temporaire. Ils ne testent ni
+l'admission sur le cluster ni l'injection réelle.
+
 ## Personnaliser une expérience
 
 Les [22 ChaosExperiments du lab](experiments/) sont des ressources complètes, écrites

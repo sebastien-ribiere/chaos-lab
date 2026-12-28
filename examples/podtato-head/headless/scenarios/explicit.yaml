@@ -1,0 +1,4 @@
+target:
+  mode: explicit
+  # Nom fictif à remplacer par celui d'un pod du composant visé.
+  pods: [podtato-head-hat-76bc8df69c-x7f2k]

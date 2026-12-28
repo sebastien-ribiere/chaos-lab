@@ -1,0 +1,11 @@
+commonLabels:
+  team: sre
+  environment: recette
+runnerLabels:
+  workload-type: runner
+jobLabels:
+  workload-type: experiment
+experimentLabels:
+  chaos-lab/target: podtato-head
+engineLabels:
+  chaos-lab/campaign: availability

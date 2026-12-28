@@ -1,0 +1,23 @@
+# Nom du fichier sous engines/ sans extension. Une seule paire par rendu.
+scenario: ce-01-single-pod-loss
+commonLabels: {}
+engineLabels: {}
+runnerLabels: {}
+experimentLabels: {}
+jobLabels: {}
+
+engine:
+  state: stop
+  serviceAccount: podtato-chaos
+  env: {} # Surcharges des paramètres du scénario
+experiment:
+  create: true
+  image: ""
+  defaults: {} # Surcharges des paramètres de la définition
+
+target:
+  mode: label # label | explicit | service
+  pods: []
+  # Service vide = composant du scénario. Namespace et sélecteur viennent du moteur.
+  service: ""
+  labels: {} # Contraintes supplémentaires, sans remplacer le composant
