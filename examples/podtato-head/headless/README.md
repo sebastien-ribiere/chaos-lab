@@ -6,19 +6,44 @@ existant dans ce namespace et Podtato-Head dans `podtato-head`. Aucun Secret, co
 droit RBAC ou composant du portail n'est créé. Les fichiers de `../chaos` restent
 indépendants. Les neuf fautes d'infrastructure sont exclues de ce pack.
 
+## Personnaliser une expérience
+
+Les [22 ChaosExperiments du lab](experiments/) sont des ressources complètes, écrites
+pour les Deployments Podtato-Head. Aucune génération ni dépendance à ChaosCenter
+pour lire et modifier les fichiers. Utiliser les liens du tableau en fin de page.
+
+Exemple pour perdre un seul pod du chapeau sur deux réplicas prêts :
+
+- [pod-delete.yaml](experiments/pod-delete.yaml) définit l'image du Job, ses labels
+  sous `spec.definition.labels`, les permissions déclarées et les valeurs par défaut.
+  Cette définition est commune aux moteurs CE-01 à CE-07.
+- [CE-01](engines/ce-01-single-pod-loss.yaml) choisit `hat` dans `spec.appinfo`.
+  Les valeurs dans `spec.experiments[0].spec.components.env` ont priorité. Pour
+  CE-01, `CHAOS_INTERVAL=10` remplace la valeur commune de 15 secondes.
+  Pour changer un seul test, éditer ce moteur. Pour hériter d'une valeur commune,
+  retirer sa surcharge du moteur en conservant la durée explicite contrôlée par le rendu.
+- Les labels du runner sont sous `spec.components.runner.runnerLabels` dans le moteur.
+  En cas de registre interne, vérifier aussi `LIB_IMAGE`, les images auxiliaires
+  et la configuration de l'opérateur. Les permissions déclarées sont adaptées au
+  lab et restent à qualifier. Elles ne créent aucun RoleBinding.
+
 ## Préparer depuis la racine du dépôt
 
-PowerShell 7, Python 3.10+ avec PyYAML 6 et kubectl. Sur un poste connecté,
-préparer le cache une fois. Le rendu suivant fonctionne hors ligne avec le tarball
-chaos-charts dans le cache du lab. Le SHA-256 est contrôlé avant lecture.
+Pour utiliser directement les deux YAML, prendre les chemins sous `$pack` au lieu
+de `.work/headless` dans les commandes ci-dessous. Le rendu facultatif (Python 3.10+
+et PyYAML 6) valide les associations et applique les paramètres communs hors ligne.
 
 ```powershell
-pwsh ./lab.ps1 deps -All
 $pack = 'examples/podtato-head/headless'
 python "$pack/test_render.py"
 python "$pack/render.py" --check
 python "$pack/render.py" --service-account podtato-chaos --label team=sre
 ```
+
+L'option `--upstream` reprend les définitions du catalogue officiel après
+`pwsh ./lab.ps1 deps -All` et vérification SHA-256. Elle ignore les personnalisations
+de `experiments/`. Les deux modes réécrivent le même répertoire de sortie.
+Conserver les modifications dans les sources Git.
 
 Le rendu écrit un fichier par ressource dans `.work/headless/{experiments,engines}`.
 Adapter le compte et répéter `--label` selon les règles locales. Ces labels ciblent
@@ -97,32 +122,32 @@ et le délai de retour à Ready. Sans preuve de perturbation, conclure « non co
 
 | Moteur arrêté | ChaosExperiment |
 |---|---|
-| [ce-01-single-pod-loss](engines/ce-01-single-pod-loss.yaml) | `pod-delete` |
-| [ce-02-single-replica-loss](engines/ce-02-single-replica-loss.yaml) | `pod-delete` |
-| [ce-03-partial-replica-loss](engines/ce-03-partial-replica-loss.yaml) | `pod-delete` |
-| [ce-04-full-replica-loss](engines/ce-04-full-replica-loss.yaml) | `pod-delete` |
-| [ce-05-repeated-pod-loss](engines/ce-05-repeated-pod-loss.yaml) | `pod-delete` |
-| [ce-06-dependency-loss](engines/ce-06-dependency-loss.yaml) | `pod-delete` |
-| [ce-07-entrypoint-loss](engines/ce-07-entrypoint-loss.yaml) | `pod-delete` |
-| [ce-08-network-isolation](engines/ce-08-network-isolation.yaml) | `pod-network-partition` |
-| [ce-09-cpu-saturation](engines/ce-09-cpu-saturation.yaml) | `pod-cpu-hog-exec` |
-| [ce-10-memory-pressure](engines/ce-10-memory-pressure.yaml) | `pod-memory-hog-exec` |
-| [ce-11-capacity-reduction](engines/ce-11-capacity-reduction.yaml) | `pod-autoscaler` |
-| [ce-12-capacity-increase](engines/ce-12-capacity-increase.yaml) | `pod-autoscaler` |
-| [ce-13-slow-dependency](engines/ce-13-slow-dependency.yaml) | `pod-network-latency` |
-| [ce-14-unstable-network](engines/ce-14-unstable-network.yaml) | `pod-network-loss` |
-| [ce-15-bandwidth-reduction](engines/ce-15-bandwidth-reduction.yaml) | `pod-network-rate-limit` |
-| [ce-16-dns-failure](engines/ce-16-dns-failure.yaml) | `pod-dns-error` |
-| [ce-17-http-503](engines/ce-17-http-503.yaml) | `pod-http-status-code` |
-| [ce-18-http-timeout](engines/ce-18-http-timeout.yaml) | `pod-http-latency` |
-| [ce-19-connection-reset](engines/ce-19-connection-reset.yaml) | `pod-http-reset-peer` |
-| [ce-20-container-kill-hat](engines/ce-20-container-kill-hat.yaml) | `container-kill` |
-| [ce-21-pod-cpu-hog-hat](engines/ce-21-pod-cpu-hog-hat.yaml) | `pod-cpu-hog` |
-| [ce-22-pod-memory-hog-left-arm](engines/ce-22-pod-memory-hog-left-arm.yaml) | `pod-memory-hog` |
-| [ce-23-pod-network-corruption-hat](engines/ce-23-pod-network-corruption-hat.yaml) | `pod-network-corruption` |
-| [ce-24-pod-network-duplication-hat](engines/ce-24-pod-network-duplication-hat.yaml) | `pod-network-duplication` |
-| [ce-25-pod-dns-spoof-entry](engines/ce-25-pod-dns-spoof-entry.yaml) | `pod-dns-spoof` |
-| [ce-26-pod-http-modify-body-hat](engines/ce-26-pod-http-modify-body-hat.yaml) | `pod-http-modify-body` |
-| [ce-27-pod-http-modify-header-hat](engines/ce-27-pod-http-modify-header-hat.yaml) | `pod-http-modify-header` |
-| [ce-28-disk-fill-right-leg](engines/ce-28-disk-fill-right-leg.yaml) | `disk-fill` |
-| [ce-29-pod-io-stress-right-leg](engines/ce-29-pod-io-stress-right-leg.yaml) | `pod-io-stress` |
+| [ce-01-single-pod-loss](engines/ce-01-single-pod-loss.yaml) | [pod-delete](experiments/pod-delete.yaml) |
+| [ce-02-single-replica-loss](engines/ce-02-single-replica-loss.yaml) | [pod-delete](experiments/pod-delete.yaml) |
+| [ce-03-partial-replica-loss](engines/ce-03-partial-replica-loss.yaml) | [pod-delete](experiments/pod-delete.yaml) |
+| [ce-04-full-replica-loss](engines/ce-04-full-replica-loss.yaml) | [pod-delete](experiments/pod-delete.yaml) |
+| [ce-05-repeated-pod-loss](engines/ce-05-repeated-pod-loss.yaml) | [pod-delete](experiments/pod-delete.yaml) |
+| [ce-06-dependency-loss](engines/ce-06-dependency-loss.yaml) | [pod-delete](experiments/pod-delete.yaml) |
+| [ce-07-entrypoint-loss](engines/ce-07-entrypoint-loss.yaml) | [pod-delete](experiments/pod-delete.yaml) |
+| [ce-08-network-isolation](engines/ce-08-network-isolation.yaml) | [pod-network-partition](experiments/pod-network-partition.yaml) |
+| [ce-09-cpu-saturation](engines/ce-09-cpu-saturation.yaml) | [pod-cpu-hog-exec](experiments/pod-cpu-hog-exec.yaml) |
+| [ce-10-memory-pressure](engines/ce-10-memory-pressure.yaml) | [pod-memory-hog-exec](experiments/pod-memory-hog-exec.yaml) |
+| [ce-11-capacity-reduction](engines/ce-11-capacity-reduction.yaml) | [pod-autoscaler](experiments/pod-autoscaler.yaml) |
+| [ce-12-capacity-increase](engines/ce-12-capacity-increase.yaml) | [pod-autoscaler](experiments/pod-autoscaler.yaml) |
+| [ce-13-slow-dependency](engines/ce-13-slow-dependency.yaml) | [pod-network-latency](experiments/pod-network-latency.yaml) |
+| [ce-14-unstable-network](engines/ce-14-unstable-network.yaml) | [pod-network-loss](experiments/pod-network-loss.yaml) |
+| [ce-15-bandwidth-reduction](engines/ce-15-bandwidth-reduction.yaml) | [pod-network-rate-limit](experiments/pod-network-rate-limit.yaml) |
+| [ce-16-dns-failure](engines/ce-16-dns-failure.yaml) | [pod-dns-error](experiments/pod-dns-error.yaml) |
+| [ce-17-http-503](engines/ce-17-http-503.yaml) | [pod-http-status-code](experiments/pod-http-status-code.yaml) |
+| [ce-18-http-timeout](engines/ce-18-http-timeout.yaml) | [pod-http-latency](experiments/pod-http-latency.yaml) |
+| [ce-19-connection-reset](engines/ce-19-connection-reset.yaml) | [pod-http-reset-peer](experiments/pod-http-reset-peer.yaml) |
+| [ce-20-container-kill-hat](engines/ce-20-container-kill-hat.yaml) | [container-kill](experiments/container-kill.yaml) |
+| [ce-21-pod-cpu-hog-hat](engines/ce-21-pod-cpu-hog-hat.yaml) | [pod-cpu-hog](experiments/pod-cpu-hog.yaml) |
+| [ce-22-pod-memory-hog-left-arm](engines/ce-22-pod-memory-hog-left-arm.yaml) | [pod-memory-hog](experiments/pod-memory-hog.yaml) |
+| [ce-23-pod-network-corruption-hat](engines/ce-23-pod-network-corruption-hat.yaml) | [pod-network-corruption](experiments/pod-network-corruption.yaml) |
+| [ce-24-pod-network-duplication-hat](engines/ce-24-pod-network-duplication-hat.yaml) | [pod-network-duplication](experiments/pod-network-duplication.yaml) |
+| [ce-25-pod-dns-spoof-entry](engines/ce-25-pod-dns-spoof-entry.yaml) | [pod-dns-spoof](experiments/pod-dns-spoof.yaml) |
+| [ce-26-pod-http-modify-body-hat](engines/ce-26-pod-http-modify-body-hat.yaml) | [pod-http-modify-body](experiments/pod-http-modify-body.yaml) |
+| [ce-27-pod-http-modify-header-hat](engines/ce-27-pod-http-modify-header-hat.yaml) | [pod-http-modify-header](experiments/pod-http-modify-header.yaml) |
+| [ce-28-disk-fill-right-leg](engines/ce-28-disk-fill-right-leg.yaml) | [disk-fill](experiments/disk-fill.yaml) |
+| [ce-29-pod-io-stress-right-leg](engines/ce-29-pod-io-stress-right-leg.yaml) | [pod-io-stress](experiments/pod-io-stress.yaml) |

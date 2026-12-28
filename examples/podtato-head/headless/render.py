@@ -34,6 +34,23 @@ def catalog():
             return archive.extractfile(member).read().decode("utf-8")
 
 
+def local_catalog():
+    documents = []
+    for path in sorted((HERE / "experiments").glob("*.yaml")):
+        d = yaml.safe_load(path.read_text(encoding="utf-8"))
+        definition = d["spec"]["definition"]
+        env = definition["env"]
+        if (d["apiVersion"] != "litmuschaos.io/v1alpha1"
+                or d["kind"] != "ChaosExperiment"
+                or d["metadata"]["namespace"] != "litmus"
+                or d["metadata"]["name"] != path.stem or path.stem not in FAULTS
+                or len({v["name"] for v in env}) != len(env)
+                or not all(isinstance(v["value"], str) for v in env)):
+            raise ValueError(f"Invalid experiment: {path}")
+        documents.append(d)
+    return yaml.safe_dump_all(documents, sort_keys=False)
+
+
 def build(source, labels, service_account):
     experiments = {}
     for d in yaml.safe_load_all(source.replace("litmuschaos.docker.scarf.sh/", "docker.io/")):
@@ -84,6 +101,8 @@ def build(source, labels, service_account):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upstream", action="store_true",
+                        help="Use locked upstream defaults instead of the local Podtato-Head files")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--service-account", default="podtato-chaos")
     parser.add_argument("--label", action="append", default=[], metavar="KEY=VALUE")
@@ -92,7 +111,7 @@ def main():
     for key in labels:
         if key in {"app", "name", "chaosUID"} or key.startswith(("app.kubernetes.io/", "chaos-lab/")):
             parser.error(f"Reserved label: {key}")
-    experiments, engines = build(catalog(), labels, args.service_account)
+    experiments, engines = build(catalog() if args.upstream else local_catalog(), labels, args.service_account)
     if not args.check:
         for folder, documents in [("experiments", experiments), ("engines", engines)]:
             out = OUTPUT / folder

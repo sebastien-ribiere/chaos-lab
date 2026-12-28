@@ -1,4 +1,4 @@
-"""Run from this directory after lab.ps1 deps -All."""
+"""Run from this directory without a cluster or download."""
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -10,7 +10,7 @@ import render
 class PackTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.src = render.catalog()
+        cls.src = render.local_catalog()
 
     def test_complete(self):
         experiments, engines = render.build(self.src, {"team": "sre"}, "existing-sa")
@@ -30,8 +30,23 @@ class PackTests(unittest.TestCase):
             exp = engines[scenario]["spec"]["experiments"][0]
             self.assertIn({"name": key, "value": expected}, exp["spec"]["components"]["env"])
 
+    def test_custom_defaults(self):
+        docs = list(yaml.safe_load_all(self.src))
+        fault = next(d for d in docs if d["metadata"]["name"] == "pod-delete")
+        definition = fault["spec"]["definition"]
+        definition["image"] = "registry.example.org/litmus/runner:test"
+        definition["labels"]["team"] = "lab"
+        experiments, engines = render.build(yaml.safe_dump_all(docs), {}, "existing-sa")
+        self.assertEqual(experiments["pod-delete"]["spec"]["definition"], definition)
+        self.assertEqual(sum(d["spec"]["experiments"][0]["name"] == "pod-delete"
+                             for d in engines.values()), 7)
+        docs.remove(fault)
+        with self.assertRaises(ValueError):
+            render.build(yaml.safe_dump_all(docs), {}, "existing-sa")
+
     def test_checksum(self):
-        with patch.dict(render.LOCK, sha256="0" * 64), self.assertRaisesRegex(ValueError, "SHA-256"):
+        with patch.object(Path, "open", unittest.mock.mock_open(read_data=b"bad")), \
+                self.assertRaisesRegex(ValueError, "SHA-256"):
             render.catalog()
 
     def test_unsafe(self):
