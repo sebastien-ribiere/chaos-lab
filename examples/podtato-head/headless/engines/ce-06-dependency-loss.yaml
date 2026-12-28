@@ -1,0 +1,106 @@
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  namespace: litmus
+  labels:
+    chaos-lab/scenario: ce-06-dependency-loss
+    app.kubernetes.io/part-of: podtato-head
+  name: ce-06-dependency-loss
+  annotations:
+    chaos-lab/hypothesis: La perte du bras droit laisse le frontal disponible.
+    chaos-lab/profile: resilient
+spec:
+  engineState: stop
+  chaosServiceAccount: podtato-chaos
+  jobCleanUpPolicy: retain
+  monitoring: false
+  appinfo:
+    appns: podtato-head
+    applabel: app.kubernetes.io/component=podtato-head-right-arm
+    appkind: deployment
+  experiments:
+  - name: pod-delete
+    spec:
+      components:
+        env:
+        - name: TOTAL_CHAOS_DURATION
+          value: '5'
+        - name: CHAOS_INTERVAL
+          value: '10'
+        - name: FORCE
+          value: 'false'
+        - name: PODS_AFFECTED_PERC
+          value: '100'
+        - name: SEQUENCE
+          value: parallel
+      probe:
+      - name: podtato-entry-sot
+        type: httpProbe
+        mode: SOT
+        runProperties:
+          probeTimeout: 5s
+          interval: 2s
+          retry: 3
+          attempt: 3
+          stopOnFailure: true
+        httpProbe/inputs:
+          url: http://podtato-head-entry.podtato-head.svc.cluster.local:9000/
+          insecureSkipVerify: false
+          method:
+            get:
+              criteria: ==
+              responseCode: '200'
+      - name: podtato-entry-continuous
+        type: httpProbe
+        mode: Continuous
+        runProperties:
+          probeTimeout: 5s
+          interval: 5s
+          retry: 2
+          attempt: 2
+          stopOnFailure: false
+          probePollingInterval: 2s
+        httpProbe/inputs:
+          url: http://podtato-head-entry.podtato-head.svc.cluster.local:9000/
+          insecureSkipVerify: false
+          method:
+            get:
+              criteria: ==
+              responseCode: '200'
+      - name: podtato-entry-eot
+        type: httpProbe
+        mode: EOT
+        runProperties:
+          probeTimeout: 5s
+          interval: 5s
+          retry: 24
+          attempt: 24
+          stopOnFailure: false
+        httpProbe/inputs:
+          url: http://podtato-head-entry.podtato-head.svc.cluster.local:9000/
+          insecureSkipVerify: false
+          method:
+            get:
+              criteria: ==
+              responseCode: '200'
+      - name: podtato-right-arm-eot
+        type: httpProbe
+        mode: EOT
+        runProperties:
+          probeTimeout: 5s
+          interval: 5s
+          retry: 24
+          attempt: 24
+          stopOnFailure: false
+        httpProbe/inputs:
+          url: http://podtato-head-entry.podtato-head.svc.cluster.local:9000/parts/right-arm/right-arm.svg
+          insecureSkipVerify: false
+          method:
+            get:
+              criteria: ==
+              responseCode: '200'
+  components:
+    runner:
+      runnerLabels:
+        chaos-lab/mode: headless
+        chaos-lab/scenario: ce-06-dependency-loss

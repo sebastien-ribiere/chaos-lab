@@ -1,0 +1,116 @@
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  namespace: litmus
+  labels:
+    chaos-lab/scenario: ce-18-http-timeout
+    app.kubernetes.io/part-of: podtato-head
+  name: ce-18-http-timeout
+  annotations:
+    chaos-lab/hypothesis: Avec 3 s de latence sur hat, le frontal reste disponible. Comparer au timeout configuré.
+    chaos-lab/profile: resilient
+spec:
+  engineState: stop
+  chaosServiceAccount: podtato-chaos
+  jobCleanUpPolicy: retain
+  monitoring: false
+  appinfo:
+    appns: podtato-head
+    applabel: app.kubernetes.io/component=podtato-head-hat
+    appkind: deployment
+  experiments:
+  - name: pod-http-latency
+    spec:
+      components:
+        env:
+        - name: TOTAL_CHAOS_DURATION
+          value: '60'
+        - name: LATENCY
+          value: '3000'
+        - name: TARGET_SERVICE_PORT
+          value: '9000'
+        - name: PROXY_PORT
+          value: '20000'
+        - name: TOXICITY
+          value: '100'
+        - name: PODS_AFFECTED_PERC
+          value: '50'
+        - name: NETWORK_INTERFACE
+          value: eth0
+        - name: TARGET_CONTAINER
+          value: podtato-head-hat
+        - name: CONTAINER_RUNTIME
+          value: containerd
+        - name: SOCKET_PATH
+          value: /run/containerd/containerd.sock
+      probe:
+      - name: podtato-entry-sot
+        type: httpProbe
+        mode: SOT
+        runProperties:
+          probeTimeout: 5s
+          interval: 2s
+          retry: 3
+          attempt: 3
+          stopOnFailure: true
+        httpProbe/inputs:
+          url: http://podtato-head-entry.podtato-head.svc.cluster.local:9000/
+          insecureSkipVerify: false
+          method:
+            get:
+              criteria: ==
+              responseCode: '200'
+      - name: podtato-entry-continuous
+        type: httpProbe
+        mode: Continuous
+        runProperties:
+          probeTimeout: 5s
+          interval: 5s
+          retry: 2
+          attempt: 2
+          stopOnFailure: false
+          probePollingInterval: 2s
+        httpProbe/inputs:
+          url: http://podtato-head-entry.podtato-head.svc.cluster.local:9000/
+          insecureSkipVerify: false
+          method:
+            get:
+              criteria: ==
+              responseCode: '200'
+      - name: podtato-entry-eot
+        type: httpProbe
+        mode: EOT
+        runProperties:
+          probeTimeout: 5s
+          interval: 5s
+          retry: 24
+          attempt: 24
+          stopOnFailure: false
+        httpProbe/inputs:
+          url: http://podtato-head-entry.podtato-head.svc.cluster.local:9000/
+          insecureSkipVerify: false
+          method:
+            get:
+              criteria: ==
+              responseCode: '200'
+      - name: podtato-hat-eot
+        type: httpProbe
+        mode: EOT
+        runProperties:
+          probeTimeout: 5s
+          interval: 5s
+          retry: 24
+          attempt: 24
+          stopOnFailure: false
+        httpProbe/inputs:
+          url: http://podtato-head-entry.podtato-head.svc.cluster.local:9000/parts/hat/hat.svg
+          insecureSkipVerify: false
+          method:
+            get:
+              criteria: ==
+              responseCode: '200'
+  components:
+    runner:
+      runnerLabels:
+        chaos-lab/mode: headless
+        chaos-lab/scenario: ce-18-http-timeout

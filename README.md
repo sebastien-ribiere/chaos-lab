@@ -2,6 +2,8 @@
 
 A lightweight, isolated, reproducible local Kubernetes and GitOps platform foundation for Cloud Native development, architecture experimentation, technical training, and integration/resilience testing.
 
+[Litmus Core sans IHM — 29 scénarios Podtato-Head et 22 expériences](examples/podtato-head/headless/README.md)
+
 ## Architecture Overview
 
 - **Runtime (`D02`)**: Minikube (`docker` driver, `containerd`) + Calico CNI (`v3.31.7`), defaulting to a predictable **1-node `minimal` profile** (`4` vCPUs, `4096 MB` RAM, `20g` disk) suited for 16 GB laptops.
