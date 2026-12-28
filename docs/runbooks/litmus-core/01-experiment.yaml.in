@@ -1,0 +1,44 @@
+# Project-owned single-target POC. Review permissions with the platform owner.
+# This declaration grants no RBAC rights. Never use as a Role generator.
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosExperiment
+metadata:
+  namespace: "__NS__"
+  name: pod-delete
+spec:
+  definition:
+    scope: Namespaced
+    image: "__IMAGE_GO_RUNNER__"
+    imagePullPolicy: IfNotPresent
+    command: ["/bin/bash"]
+    args: ["-c", "./experiments -name pod-delete"]
+    labels:
+      app.kubernetes.io/component: experiment-job
+      app.kubernetes.io/part-of: litmus
+      name: pod-delete
+    permissions:
+      - apiGroups: ["apps"]
+        resources: ["deployments", "replicasets"]
+        verbs: ["get", "list"]
+      - apiGroups: [""]
+        resources: ["pods"]
+        verbs: ["get", "list", "watch", "delete"]
+      - apiGroups: [""]
+        resources: ["events"]
+        verbs: ["create", "get", "list", "patch", "update"]
+      - apiGroups: ["batch"]
+        resources: ["jobs"]
+        verbs: ["create", "get", "list", "watch", "delete"]
+      - apiGroups: ["litmuschaos.io"]
+        resources: ["chaosexperiments"]
+        verbs: ["get", "list"]
+      - apiGroups: ["litmuschaos.io"]
+        resources: ["chaosengines", "chaosresults"]
+        verbs: ["get", "list", "create", "patch", "update"]
+    env:
+      - {name: TARGET_PODS, value: "__POD__"}
+      - {name: SEQUENCE, value: "serial"}
+      - {name: DEFAULT_HEALTH_CHECK, value: "true"}
+      - {name: FORCE, value: "false"}
+      - {name: CHAOS_INTERVAL, value: "10"}
+      - {name: TOTAL_CHAOS_DURATION, value: "1"}

@@ -1,0 +1,30 @@
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  namespace: "__NS__"
+  name: "__RUN__"
+spec:
+  engineState: "stop"
+  chaosServiceAccount: "__SA__"
+  appinfo:
+    appns: "__APPNS__"
+    applabel: "__SELECTOR__"
+    appkind: "deployment"
+  jobCleanUpPolicy: "retain"
+  experiments:
+    - name: pod-delete
+      spec:
+        components:
+          env:
+            - name: TARGET_PODS
+              value: "__POD__"
+            - name: FORCE
+              value: "false"
+            - name: TOTAL_CHAOS_DURATION
+              value: "1"
+            - name: CHAOS_INTERVAL
+              value: "10"
+            - name: SEQUENCE
+              value: "serial"
+            - name: DEFAULT_HEALTH_CHECK
+              value: "true"

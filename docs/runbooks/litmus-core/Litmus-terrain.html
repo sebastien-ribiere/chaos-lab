@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Litmus Core 3.30.0 | Guide terrain</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>body{font:17px/1.53 system-ui,sans-serif;max-width:980px;margin:auto;padding:28px;color:#183346}h1,h2,h3,a{color:#00655f}h2{border-top:2px solid #98c5bd;padding-top:16px;margin-top:40px}pre{background:#eff4f7;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}table{border-collapse:collapse;width:100%}td,th{padding:9px;text-align:left;border:1px solid #bdcdd5;vertical-align:top}blockquote{border-left:4px solid teal;padding-left:16px}nav{background:#f1f7f6;padding:8px}a{overflow-wrap:anywhere}@media print{body{font-size:10pt;padding:0}pre{font-size:8pt}h2,h3{break-after:avoid}tr{break-inside:avoid}nav{display:none}}</style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#litmus-core-sans-chaoscenter"
+id="toc-litmus-core-sans-chaoscenter">Litmus Core sans ChaosCenter</a>
+<ul>
+<li><a href="#qui-écrit-réellement-dans-kubernetes"
+id="toc-qui-écrit-réellement-dans-kubernetes">0 — Qui écrit réellement
+dans Kubernetes ?</a></li>
+<li><a href="#établir-le-périmètre-en-lecture-seule"
+id="toc-établir-le-périmètre-en-lecture-seule">1 — Établir le périmètre
+en lecture seule</a></li>
+<li><a href="#vérifier-le-chemin-de-livraison-et-préparer-larrêt"
+id="toc-vérifier-le-chemin-de-livraison-et-préparer-larrêt">2 — Vérifier
+le chemin de livraison et préparer l’arrêt</a></li>
+<li><a href="#choisir-un-seul-pod-de-démonstration"
+id="toc-choisir-un-seul-pod-de-démonstration">3 — Choisir un seul pod de
+démonstration</a></li>
+<li><a href="#produire-les-deux-fichiers-hors-du-chemin-git-synchronisé"
+id="toc-produire-les-deux-fichiers-hors-du-chemin-git-synchronisé">4 —
+Produire les deux fichiers hors du chemin Git synchronisé</a></li>
+<li><a href="#deux-livraisons-passives-distinctes"
+id="toc-deux-livraisons-passives-distinctes">5 — Deux livraisons
+passives distinctes</a></li>
+<li><a href="#préparer-lobservation-avant-toute-activation"
+id="toc-préparer-lobservation-avant-toute-activation">6 — Préparer
+l’observation avant toute activation</a></li>
+<li><a href="#exécution-unique-sous-contrôle"
+id="toc-exécution-unique-sous-contrôle">7 — Exécution unique sous
+contrôle</a></li>
+<li><a href="#récupération-et-preuves"
+id="toc-récupération-et-preuves">8 — Récupération et preuves</a></li>
+<li><a href="#diagnostic-si-le-parcours-sarrête"
+id="toc-diagnostic-si-le-parcours-sarrête">Diagnostic si le parcours
+s’arrête</a></li>
+<li><a href="#fiche-de-restitution-à-compléter"
+id="toc-fiche-de-restitution-à-compléter">Fiche de restitution à
+compléter</a></li>
+<li><a href="#références-techniques-consultables-après-déconnexion"
+id="toc-références-techniques-consultables-après-déconnexion">Références
+techniques consultables après déconnexion</a></li>
+<li><a href="#annexe-01-experiment.yaml.in"
+id="toc-annexe-01-experiment.yaml.in">Annexe —
+01-experiment.yaml.in</a></li>
+<li><a href="#annexe-02-engine.yaml.in"
+id="toc-annexe-02-engine.yaml.in">Annexe — 02-engine.yaml.in</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="litmus-core-sans-chaoscenter">Litmus Core sans ChaosCenter</h1>
+<p><strong>Fiche terrain • Kubernetes / PowerShell • LitmusChaos
+3.30.0</strong></p>
+<blockquote>
+<p>Cette procédure concerne un cluster de test externe autorisé. Elle ne
+modifie aucun module du lab. Utiliser une console dédiée avec un
+kubeconfig et un contexte explicitement fournis. Pour une instance du
+lab, utiliser son kubeconfig isolé et son nom d’instance. Les fichiers
+générés doivent rester hors Git public.</p>
+</blockquote>
+<pre class="powershell"><code>$cfg = Read-Host &#39;Chemin absolu du kubeconfig dedie&#39;
+$ctx = Read-Host &#39;Contexte explicitement autorise&#39;
+if (-not $ctx -or -not [IO.Path]::IsPathRooted($cfg) -or -not (Test-Path -LiteralPath $cfg -PathType Leaf)) { throw &#39;Configuration invalide&#39; }
+kubectl --kubeconfig $cfg --context $ctx config view --minify -o &#39;jsonpath={.clusters[0].name}&#39;</code></pre>
+<p>Vérifier le cluster affiché. Répéter ce bloc dans chaque console
+avant les lectures. N’utiliser que des configurations de confiance.</p>
+<p>Objectif : établir jusqu’où le SI permet d’aller sur une expérience
+Podtato-Head. Aucune commande ne nécessite Helm local, le CLI Argo CD ou
+Internet. Les images doivent déjà être accessibles depuis le cluster.
+Les deux modèles figurent en annexe. Conserver les preuves dans le
+SI.</p>
+<h2 id="qui-écrit-réellement-dans-kubernetes">0 — Qui écrit réellement
+dans Kubernetes ?</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Geste habituel</th>
+<th>Identité qui écrit et décision</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Je modifie Git puis je clique sur Sync dans Argo CD</td>
+<td>Argo CD applique avec son identité de destination. Vérifier le
+projet puis suivre les étapes 1 à 8.</td>
+</tr>
+<tr class="even">
+<td>Je pousse le commit et le cluster change seul</td>
+<td>Identifier le réconciliateur et sa politique. Ne pas publier de
+moteur actif dans un chemin automatiquement synchronisé. Demander une
+application de test à synchronisation manuelle ou une exécution
+ponctuelle encadrée.</td>
+</tr>
+<tr class="odd">
+<td>Je lance kubectl apply, Argo CD me sert à observer</td>
+<td>Le contexte kubectl écrit. Les permissions de lecture ne suffisent
+pas. Recontrôler à l’étape 1. Si refus confirmé, préparer les fichiers
+et faire exécuter les étapes d’écriture par l’équipe habilitée.</td>
+</tr>
+<tr class="even">
+<td>Un pipeline ou un collègue applique le rendu</td>
+<td>Identifier le compte, le namespace, la procédure d’arrêt et la
+personne disponible pendant le test. Même règle de non-rejeu.</td>
+</tr>
+</tbody>
+</table>
+<p>Un commit seul ne déploie rien sans acteur de synchronisation. Une
+application Argo qui référence déjà des Secrets ou ServiceAccounts
+refusés peut échouer indépendamment du test. Ne pas relancer tout le
+chart pour tester deux objets. Si aucun chemin isolé n’est autorisé,
+remettre les deux manifests à la plateforme.</p>
+<p><strong>Arrêt immédiat</strong> en cas de doute sur le contexte, de
+production non autorisée, de changement concurrent, de cible ambiguë ou
+de procédure d’arrêt indisponible. Ne pas emprunter l’identité d’un
+ServiceAccount. Aucun changement de RBAC, de politique, de MongoDB ou de
+portail dans cette procédure.</p>
+<h2 id="établir-le-périmètre-en-lecture-seule">1 — Établir le périmètre
+en lecture seule</h2>
+<p>Exécuter les blocs dans la même console PowerShell. Utiliser le
+namespace Podtato-Head indiqué par son application Argo CD. Les
+commandes de lecture peuvent retourner Forbidden. Conserver le message
+et l’identité concernée.</p>
+<pre class="powershell"><code>$ns = Read-Host &#39;Namespace surveille par Litmus&#39;
+if (-not $ns) { throw &#39;Namespace vide&#39; }
+$appns = Read-Host &#39;Namespace reel de Podtato-Head&#39;
+if (-not $appns) { throw &#39;Namespace vide&#39; }
+kubectl --kubeconfig $cfg --context $ctx config view --minify -o &#39;jsonpath={.clusters[0].name}&#39;
+kubectl --kubeconfig $cfg --context $ctx api-resources --api-group=litmuschaos.io
+kubectl --kubeconfig $cfg --context $ctx get deployments -n $ns
+kubectl --kubeconfig $cfg --context $ctx get pods -n $ns -o &#39;custom-columns=NAME:.metadata.name,SA:.spec.serviceAccountName,IMAGES:.spec.containers[*].image&#39;
+kubectl --kubeconfig $cfg --context $ctx get chaosengines,chaosexperiments,chaosresults -n $ns
+kubectl --kubeconfig $cfg --context $ctx get deployments -n $appns --show-labels
+kubectl --kubeconfig $cfg --context $ctx get pods -n $appns --show-labels
+kubectl --kubeconfig $cfg --context $ctx get services -n $appns
+$op = Read-Host &#39;Deployment du chaos-operator, pas le monitor&#39;
+kubectl --kubeconfig $cfg --context $ctx get deployment $op -n $ns -o yaml |
+  Select-String &#39;WATCH_NAMESPACE|OPERATOR_MODE|RUNNER_IMAGE|serviceAccountName:|image:&#39; -Context 0,4
+kubectl --kubeconfig $cfg --context $ctx logs -n $ns deployment/$op --tail=60
+foreach ($r in &#39;chaosexperiments.litmuschaos.io&#39;,&#39;chaosengines.litmuschaos.io&#39;) {
+  foreach ($v in &#39;get&#39;,&#39;create&#39;,&#39;patch&#39;,&#39;update&#39;,&#39;delete&#39;) {
+    Write-Host &quot;$v $r&quot;
+    kubectl --kubeconfig $cfg --context $ctx auth can-i $v $r -n $ns
+  }
+}
+kubectl --kubeconfig $cfg --context $ctx auth can-i list chaosresults.litmuschaos.io -n $ns</code></pre>
+<p>Attendu : API v1alpha1 disponible pour les trois types, opérateur
+prêt, namespace du moteur surveillé. Si WATCH_NAMESPACE est fourni par
+fieldRef metadata.namespace, il s’agit du namespace du pod opérateur. Si
+vide, indirect ou absent, confirmer le périmètre réel avec la
+plateforme. Running seul ne prouve aucune réconciliation. En cas de
+version différente, vérifier la compatibilité des modèles avant
+écriture.</p>
+<p>Les deux objets Litmus et le compte d’expérience seront dans $ns. Le
+champ appns désigne la cible. Si les namespaces diffèrent, confirmer que
+cette configuration Litmus et les autorisations du compte d’expérience
+couvrent la cible. Ne pas déplacer le moteur dans le namespace
+applicatif pour tenter de résoudre un refus. Si les deux namespaces
+coïncident, conserver les deux variables.</p>
+<p><strong>Si tes droits sont refusés et que tu appliques
+toi-même</strong>, poursuivre les lectures et la préparation hors dépôt.
+Passer par l’équipe habilitée pour les écritures. Un dry-run serveur
+sous ton identité ne teste pas celle du déployeur.</p>
+<h2 id="vérifier-le-chemin-de-livraison-et-préparer-larrêt">2 — Vérifier
+le chemin de livraison et préparer l’arrêt</h2>
+<p>Dans l’IHM Argo CD, relever l’application, le projet, le dépôt, la
+révision, le chemin, la destination et les options de synchronisation.
+Vérifier dans le projet Argo CD les destinations et les autorisations
+des deux kinds du groupe litmuschaos.io, notamment
+namespaceResourceWhitelist et namespaceResourceBlacklist. Si tu ne peux
+pas les voir, demander confirmation. Ces règles concernent le chemin
+Argo. L’admission Kubernetes reste indépendante.</p>
+<p>Pour le test actif, utiliser un chemin dédié sans auto-sync,
+self-heal, synchronisation planifiée ou autre acteur susceptible de
+rejouer le manifeste. Ne pas modifier les réglages partagés sans
+validation. Préparer à l’avance le rendu stop et nommer la personne
+habilitée à l’appliquer immédiatement. Si une revue Git prend plusieurs
+minutes et qu’aucun arrêt direct approuvé n’existe, rester au test
+passif.</p>
+<p><strong>Message prêt à transmettre à la plateforme</strong></p>
+<blockquote>
+<p>Pour le POC Podtato-Head, pouvez-vous confirmer le namespace observé
+par le chaos-operator, l’identité habilitée à créer et modifier
+ChaosExperiment et ChaosEngine, ainsi que le ServiceAccount autorisé
+pour le runner dans le namespace Litmus ? Merci de vérifier ses droits
+sur les Jobs, les résultats Litmus et la cible dans le namespace
+applicatif, avec suppression d’un seul pod de démonstration. Pouvez-vous
+valider les images chaos-runner et go-runner 3.30.0, l’admission des
+pods générés et assurer l’arrêt immédiat par passage du moteur à stop
+pendant le créneau convenu ? Premier essai limité à la définition et à
+un moteur arrêté.</p>
+</blockquote>
+<p>Le champ permissions du catalogue décrit des droits, sans les
+accorder. Il inclut des opérations larges, dont pods/exec et
+deletecollection. Ne pas convertir cette liste automatiquement en Role.
+Examiner séparément opérateur, runner et cible. Le compte du pod
+opérateur ne détermine pas celui à employer pour l’expérience.</p>
+<h2 id="choisir-un-seul-pod-de-démonstration">3 — Choisir un seul pod de
+démonstration</h2>
+<p>Choisir un composant secondaire, par exemple un bras, géré par un
+Deployment stable. Éviter le point d’entrée. Utiliser une paire
+clé=valeur spécifique constatée sur les pods. Vérifier la chaîne Pod →
+ReplicaSet → Deployment.</p>
+<pre class="powershell"><code>$dep = Read-Host &#39;Deployment cible&#39;
+$sel = Read-Host &#39;Label unique du composant, cle=valeur&#39;
+if ($sel -notmatch &#39;^[A-Za-z0-9._/-]+=[A-Za-z0-9._-]+$&#39;) { throw &#39;Selecteur invalide&#39; }
+kubectl --kubeconfig $cfg --context $ctx get deployment $dep -n $appns -o wide
+kubectl --kubeconfig $cfg --context $ctx rollout status deployment/$dep -n $appns --timeout=30s
+kubectl --kubeconfig $cfg --context $ctx get pods -n $appns -l $sel -o wide
+$pod = Read-Host &#39;Nom exact du seul pod autorise&#39;
+function Test-LitmusTarget {
+  $p = kubectl --kubeconfig $cfg --context $ctx get pod $pod -n $appns -o json | ConvertFrom-Json
+  if (-not $p.metadata.uid -or $p.metadata.deletionTimestamp) { throw &#39;Pod absent ou en suppression&#39; }
+  $pair = $sel.Split(&#39;=&#39;)
+  if ($p.metadata.labels.($pair[0]) -cne $pair[1]) { throw &#39;Label incorrect&#39; }
+  $owner = $p.metadata.ownerReferences | Where-Object { $_.controller }
+  if ($owner.kind -ne &#39;ReplicaSet&#39;) { throw &#39;Proprietaire inattendu&#39; }
+  $rs = kubectl --kubeconfig $cfg --context $ctx get replicaset $owner.name -n $appns -o json | ConvertFrom-Json
+  $parent = $rs.metadata.ownerReferences | Where-Object { $_.controller }
+  if ($rs.metadata.uid -ne $owner.uid -or $parent.kind -ne &#39;Deployment&#39; -or $parent.name -cne $dep) { throw &#39;Mauvais Deployment&#39; }
+  if (-not ($p.status.conditions | Where-Object { $_.type -eq &#39;Ready&#39; -and $_.status -eq &#39;True&#39; })) { throw &#39;Pod non pret&#39; }
+  return $p.metadata.uid
+}
+$uidAvant = Test-LitmusTarget
+$uidAvant</code></pre>
+<p>En cas d’erreur ne pas poursuivre. Si plusieurs composants
+correspondent au label, le remplacer. Vérifier que le Deployment est
+stable et que le propriétaire de l’application accepte l’impact,
+notamment si une seule réplique existe. Respecter les annotations
+d’autorisation requises localement. Le guide ne désactive aucun contrôle
+d’adhésion.</p>
+<h2 id="produire-les-deux-fichiers-hors-du-chemin-git-synchronisé">4 —
+Produire les deux fichiers hors du chemin Git synchronisé</h2>
+<p>Copier <a href="01-experiment.yaml.in">01-experiment.yaml.in</a> et
+<a href="02-engine.yaml.in">02-engine.yaml.in</a> dans un dossier de
+travail autorisé hors dépôt, puis y ouvrir PowerShell 7. Avec le HTML
+seul, copier les deux annexes YAML dans les fichiers .in indiqués, en
+UTF-8. Utiliser l’image go-runner validée par la plateforme, avec son
+chemin de registre complet. Ne pas confondre avec chaos-runner utilisé
+par l’opérateur.</p>
+<pre class="powershell"><code>$sa = Read-Host &#39;ServiceAccount experience confirme par la plateforme&#39;
+$image = Read-Host &#39;Image go-runner 3.30.0 approuvee, registre inclus&#39;
+$run = &#39;poc-podtato-&#39; + (Get-Date -Format &#39;yyyyMMddHHmmss&#39;)
+$vars = @{
+  &#39;__NS__&#39;=$ns; &#39;__APPNS__&#39;=$appns; &#39;__SA__&#39;=$sa; &#39;__IMAGE_GO_RUNNER__&#39;=$image
+  &#39;__RUN__&#39;=$run; &#39;__SELECTOR__&#39;=$sel; &#39;__POD__&#39;=$pod
+}
+$out = Join-Path (Get-Location) $run
+New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
+foreach ($name in &#39;01-experiment&#39;,&#39;02-engine&#39;) {
+  $s = Get-Content -LiteralPath &quot;./$name.yaml.in&quot; -Raw -Encoding UTF8 -ErrorAction Stop
+  foreach ($key in $vars.Keys) {
+    $val = [string]$vars[$key]
+    if ($val -notmatch &#39;^[A-Za-z0-9._/@:=+-]+$&#39;) { throw &quot;Valeur invalide $key&quot; }
+    $s = $s.Replace($key,$val)
+  }
+  if ($s -match &#39;__[A-Z_]+__&#39;) { throw &#39;Variable restante&#39; }
+  [IO.File]::WriteAllText((Join-Path $out &quot;$name.yaml&quot;),$s,[Text.UTF8Encoding]::new($false))
+}
+$expFile = Join-Path $out &#39;01-experiment.yaml&#39;
+$stopFile = Join-Path $out &#39;02-engine.yaml&#39;
+Get-Content $expFile,$stopFile
+Write-Host &quot;Dossier $out / Moteur $run&quot;</code></pre>
+<p>Les deux modèles fixent TARGET_PODS au même pod. Après tout
+remplacement, régénérer les deux fichiers pour un nouvel essai autorisé.
+Si l’environnement ne fusionne pas ces paramètres comme prévu, arrêter
+et analyser. Ne jamais retirer TARGET_PODS pour faire passer le test.
+L’expérience du catalogue est nommée pod-delete. Vérifier avant
+publication qu’aucun moteur existant ne la référence et qu’aucune
+définition homonyme n’est déjà gérée. En cas de collision, ne rien
+écraser et faire examiner la définition en place.</p>
+<h2 id="deux-livraisons-passives-distinctes">5 — Deux livraisons
+passives distinctes</h2>
+<p><strong>Chemin Git manuel.</strong> Dans le dépôt de déploiement, si
+chart/ est bien la racine Helm rendue par l’application, placer
+uniquement le premier YAML sous chart/templates/poc-pod-delete.yaml. Si
+le déployeur consomme un répertoire de YAML brut, utiliser son chemin
+déclaré. Pour Kustomize, ajouter le fichier aux resources. Ne pas copier
+le kit, les .in ou les deux fichiers en bloc. Laisser les charts
+vendorisés intacts. Vérifier le diff Git et le rendu effectif avant
+chaque synchronisation. Ne pas publier de Secret, ServiceAccount ou
+RBAC. Si Argo sert uniquement à observer, attendre ou déclencher la
+procédure de livraison habituelle. Si Argo applique, contrôler le diff,
+sélectionner uniquement l’objet souhaité si possible, sans Force,
+Replace ni Prune. Si le projet rejette déjà le rendu global, utiliser le
+chemin isolé validé à l’étape 2.</p>
+<p><strong>Chemin kubectl uniquement si c’est le mode d’écriture
+autorisé</strong>, sous l’identité habilitée, sans autre gestionnaire
+concurrent. Pour chaque objet, faire le dry-run puis appliquer seulement
+après succès et revue. Ne pas cumuler les chemins.</p>
+<pre class="powershell"><code>kubectl --kubeconfig $cfg --context $ctx apply --dry-run=server -n $ns -f $expFile
+if ($LASTEXITCODE -ne 0) { throw &#39;Refus definition&#39; }
+kubectl --kubeconfig $cfg --context $ctx apply -n $ns -f $expFile</code></pre>
+<p><strong>Contrôle 1, tous chemins.</strong> Vérifier l’image et le
+namespace. Aucun nouveau runner attendu. Si interdit, consigner le motif
+exact et arrêter.</p>
+<pre class="powershell"><code>kubectl --kubeconfig $cfg --context $ctx get chaosexperiment pod-delete -n $ns -o yaml
+kubectl --kubeconfig $cfg --context $ctx get chaosengines -n $ns
+kubectl --kubeconfig $cfg --context $ctx get jobs,pods -n $ns</code></pre>
+<p><strong>Deuxième livraison.</strong> Ajouter maintenant le contenu du
+moteur arrêté sous un second nom, par exemple
+chart/templates/poc-engine.yaml. Vérifier explicitement engineState:
+"stop" dans le rendu. Un champ omis peut devenir actif. Via kubectl
+autorisé uniquement :</p>
+<pre class="powershell"><code>kubectl --kubeconfig $cfg --context $ctx apply --dry-run=server -n $ns -f $stopFile
+if ($LASTEXITCODE -ne 0) { throw &#39;Refus moteur&#39; }
+kubectl --kubeconfig $cfg --context $ctx apply -n $ns -f $stopFile</code></pre>
+<pre class="powershell"><code>kubectl --kubeconfig $cfg --context $ctx get chaosengine $run -n $ns -o yaml
+kubectl --kubeconfig $cfg --context $ctx get jobs,pods -n $ns
+kubectl --kubeconfig $cfg --context $ctx get events -n $ns --sort-by=.metadata.creationTimestamp | Select-Object -Last 20</code></pre>
+<p>Attendu : objet stocké avec stop, aucune injection. Un statut vide à
+ce stade est possible. Cette étape valide l’écriture des objets, sans
+démontrer la prise en charge active par l’opérateur. Si un runner
+inattendu apparaît, suivre l’arrêt de l’étape 7.</p>
+<h2 id="préparer-lobservation-avant-toute-activation">6 — Préparer
+l’observation avant toute activation</h2>
+<p>Ouvrir deux autres consoles avec le même contexte. Dans chacune,
+renseigner à nouveau les variables utiles. Garder la première console
+pour le pilotage. Prévoir une fenêtre témoin de 30 secondes et au moins
+60 secondes d’observation après récupération. Ces durées sont des
+propositions.</p>
+<pre class="powershell"><code># Console B
+kubectl --kubeconfig $cfg --context $ctx config view --minify -o &#39;jsonpath={.clusters[0].name}&#39;
+$appns = Read-Host &#39;Namespace Podtato-Head&#39;
+$sel = Read-Host &#39;Meme label que dans la console A&#39;
+kubectl --kubeconfig $cfg --context $ctx get pods -n $appns -l $sel -w -o wide</code></pre>
+<p><strong>Console C.</strong> Utiliser une URL autorisée de
+l’application qui sollicite le composant visé. Vérifier la réponse saine
+et choisir un contenu caractéristique de ce composant. Une page HTML
+statique, un écran SSO ou un HTTP 200 générique ne suffisent pas. Si
+nécessaire, identifier la requête du membre dans l’onglet Réseau du
+navigateur. Si aucun accès fonctionnel n’est disponible, faire mesurer
+depuis un point déjà autorisé ou limiter explicitement le constat à
+Kubernetes. Ne pas prendre un tunnel directement vers le pod supprimé
+comme mesure de disponibilité du Service.</p>
+<pre class="powershell"><code>$url = Read-Host &#39;URL de lecture autorisee, sans secret&#39;
+$marque = Read-Host &#39;Texte litteral attendu dans la reponse saine&#39;
+if (-not $marque) { throw &#39;Marqueur requis&#39; }
+$csv = Join-Path (Get-Location) (&quot;mesures-&quot; + (Get-Date -Format yyyyMMddHHmmss) + &quot;.csv&quot;)
+while ($true) {
+  $t = [DateTime]::UtcNow.ToString(&#39;o&#39;)
+  $chrono = [Diagnostics.Stopwatch]::StartNew()
+  $code = 0
+  $ok = $false
+  try {
+    $resp = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 3 -MaximumRedirection 0 -ErrorAction Stop
+    $code = [int]$resp.StatusCode
+    $ok = ($code -eq 200 -and ([string]$resp.Content).Contains($marque))
+  } catch {
+    if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }
+  }
+  $chrono.Stop()
+  $ligne = [pscustomobject]@{utc=$t; http=$code; fonctionnel=$ok; ms=$chrono.ElapsedMilliseconds}
+  $ligne | Export-Csv -LiteralPath $csv -Append -NoTypeInformation -Encoding UTF8
+  Write-Host &quot;$t HTTP=$code OK=$ok&quot;
+  Start-Sleep -Seconds 1
+}</code></pre>
+<p>Ctrl+C termine uniquement la sonde. Le code 0 signifie absence de
+réponse HTTP exploitable. Si la référence est instable, si le test
+échoue déjà ou si la sonde n’est pas représentative, ne pas attribuer
+les erreurs à Litmus. La fréquence réelle dépend du temps de
+réponse.</p>
+<h2 id="exécution-unique-sous-contrôle">7 — Exécution unique sous
+contrôle</h2>
+<p><strong>Lire d’abord la procédure d’arrêt.</strong> Exiger l’accord
+sur le pod nommé, le créneau et l’impact toléré. Exemple de seuil à
+valider : arrêt dès qu’un second pod est affecté, qu’un composant hors
+périmètre est touché, que la surveillance est perdue ou que
+l’indisponibilité dépasse la limite convenue. La suppression déjà
+effectuée ne peut pas être annulée.</p>
+<p><strong>Arrêt immédiat.</strong> Faire appliquer le manifeste stop
+conservé par le déployeur habilité. Si kubectl est son chemin autorisé,
+utiliser la commande ci-dessous. Si seul Git est possible, remettre stop
+dans le même fichier, livrer immédiatement cette révision et vérifier le
+champ réel. En cas de refus, appeler l’exploitant prévu. Écarter toute
+resynchronisation de la révision active. Ne pas attendre le résultat
+pour arrêter.</p>
+<pre class="powershell"><code># Uniquement pour le chemin kubectl --kubeconfig $cfg --context $ctx habilite
+kubectl --kubeconfig $cfg --context $ctx apply -n $ns -f $stopFile
+kubectl --kubeconfig $cfg --context $ctx get chaosengine $run -n $ns -o &#39;jsonpath={.spec.engineState}&#39;
+kubectl --kubeconfig $cfg --context $ctx get pods,jobs -n $ns
+kubectl --kubeconfig $cfg --context $ctx get pods -n $appns -l $sel</code></pre>
+<p>Vérifier l’arrêt effectif des traitements, les événements et la
+récupération applicative. stop est une demande d’arrêt, sans garantie
+d’effet instantané. Ne pas supprimer le moteur en cours, les finalizers
+ou le Deployment pour stopper le test.</p>
+<p><strong>Dernière vérification en console A.</strong></p>
+<pre class="powershell"><code>if (-not $uidAvant -or (Test-LitmusTarget) -ne $uidAvant) { throw &#39;Cible remplacee&#39; }
+$e = kubectl --kubeconfig $cfg --context $ctx get chaosengine $run -n $ns -o json | ConvertFrom-Json
+if ($e.spec.engineState -ne &#39;stop&#39; -or $e.spec.chaosServiceAccount -ne $sa -or $e.spec.appinfo.appns -ne $appns -or $e.spec.appinfo.applabel -ne $sel) { throw &#39;Moteur inattendu&#39; }
+$e.spec.experiments | ConvertTo-Json -Depth 15
+[DateTime]::UtcNow.ToString(&#39;o&#39;)</code></pre>
+<p>Relire le nom du pod et FORCE=false. Vérifier qu’il n’y a qu’une
+expérience et qu’aucun autre essai n’est en cours. Les paramètres 1
+seconde de durée, 10 secondes d’intervalle et un seul pod nommé visent
+une seule itération par lancement. Ils ne garantissent pas une
+interruption d’une seconde ni l’absence de rejeu par un autre
+contrôleur.</p>
+<p><strong>Activation Git manuelle.</strong> Modifier uniquement
+engineState de "stop" en "active" dans le manifeste du moteur. Contrôler
+le diff, faire valider, livrer une seule fois. Ne pas synchroniser à
+nouveau si l’application devient OutOfSync. Dès la fin du traitement,
+remettre stop dans Git et vérifier le retour à l’état stable. Ne pas
+synchroniser une révision historique active.</p>
+<p><strong>Alternative kubectl habilitée</strong>, uniquement si cet
+acteur gère déjà le moteur et si l’accord est acquis. Le fichier arrêté
+reste inchangé.</p>
+<pre class="powershell"><code>$confirm = Read-Host &quot;Pour lancer une fois, saisir le nom du moteur $run&quot;
+if ($confirm -cne $run) { throw &#39;Annule&#39; }
+if ((Test-LitmusTarget) -ne $uidAvant) { throw &#39;Cible remplacee&#39; }
+$texte = Get-Content $stopFile -Raw -Encoding UTF8
+if ([regex]::Matches($texte,&#39;engineState: &quot;stop&quot;&#39;).Count -ne 1) { throw &#39;Modele modifie&#39; }
+$texte.Replace(&#39;engineState: &quot;stop&quot;&#39;,&#39;engineState: &quot;active&quot;&#39;) | kubectl --kubeconfig $cfg --context $ctx apply -n $ns -f -
+if ($LASTEXITCODE -ne 0) { throw &#39;Verifier etat reel avant toute autre action&#39; }</code></pre>
+<p><strong>Suivi commun.</strong> Répéter les lectures pendant
+l’exécution. Observer le runner, le Job, le remplacement du pod et le
+résultat. Si rien ne se passe, diagnostiquer sans relancer.</p>
+<pre class="powershell"><code>kubectl --kubeconfig $cfg --context $ctx get chaosengine $run -n $ns -o yaml
+kubectl --kubeconfig $cfg --context $ctx get pods,jobs -n $ns
+kubectl --kubeconfig $cfg --context $ctx get chaosresults -n $ns -o &#39;custom-columns=RESULT:.metadata.name,ENGINE:.spec.engine,PHASE:.status.experimentStatus.phase,VERDICT:.status.experimentStatus.verdict&#39;
+kubectl --kubeconfig $cfg --context $ctx get events -n $ns --sort-by=.metadata.creationTimestamp | Select-Object -Last 25
+kubectl --kubeconfig $cfg --context $ctx get events -n $appns --sort-by=.metadata.creationTimestamp | Select-Object -Last 20
+kubectl --kubeconfig $cfg --context $ctx logs -n $ns deployment/$op --since=10m --tail=80</code></pre>
+<p>Un moteur achevé peut repasser à stop. L’opérateur 3.30.0 prévoit le
+redémarrage d’un moteur terminé ou interrompu si active est réappliqué.
+Garder l’état Git au repos et vérifier que le moteur réel est arrêté. Si
+l’état reste actif au-delà du créneau, suivre la procédure d’arrêt.</p>
+<h2 id="récupération-et-preuves">8 — Récupération et preuves</h2>
+<pre class="powershell"><code>$resultat = Read-Host &#39;Nom du ChaosResult correspondant au moteur&#39;
+kubectl --kubeconfig $cfg --context $ctx get chaosresult $resultat -n $ns -o yaml
+kubectl --kubeconfig $cfg --context $ctx rollout status deployment/$dep -n $appns --timeout=120s
+kubectl --kubeconfig $cfg --context $ctx get pods -n $appns -l $sel -o &#39;custom-columns=NAME:.metadata.name,UID:.metadata.uid,READY:.status.conditions[?(@.type==&quot;Ready&quot;)].status&#39;
+kubectl --kubeconfig $cfg --context $ctx get deployment $dep -n $appns
+kubectl --kubeconfig $cfg --context $ctx get chaosengine $run -n $ns -o yaml</code></pre>
+<p>Dans la console C après Ctrl+C :</p>
+<pre class="powershell"><code>$mesures = @(Import-Csv -LiteralPath $csv)
+$echecs = @($mesures | Where-Object { $_.fonctionnel -eq &#39;False&#39; })
+Write-Host &quot;Echecs $($echecs.Count) / $($mesures.Count)&quot;
+$echecs | Select-Object -First 1
+$echecs | Select-Object -Last 1</code></pre>
+<p>Relever séparément l’heure de suppression, l’UID de remplacement et
+le retour Ready, puis le premier échec fonctionnel et le premier succès
+d’une série stable de trois après cet échec. La différence donne une
+estimation de l’interruption observée. Sans échec, écrire « aucune
+interruption détectée à cette fréquence ». Sans sonde fiable, écrire «
+disponibilité fonctionnelle non mesurée ». Le verdict Litmus seul ne
+mesure pas l’expérience utilisateur.</p>
+<p>Conserver en interne le SHA Git, le nom du moteur, son état, le
+résultat, les événements utiles et le CSV. Le modèle demande de
+conserver les Jobs pour diagnostic. Après collecte, faire retirer
+uniquement les objets de cet essai selon la procédure normale du SI.
+Retirer d’abord le moteur arrêté, vérifier les ressources résiduelles et
+ne retirer la définition que si elle a été créée pour cet essai et n’est
+plus référencée. Contrôler le diff avant tout nettoyage. Ne pas élaguer
+toute l’application.</p>
+<h2 id="diagnostic-si-le-parcours-sarrête">Diagnostic si le parcours
+s’arrête</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Observation</th>
+<th>Conclusion et action</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Forbidden sous kubectl</td>
+<td>Relever identité, verbe, ressource, namespace. Faire intervenir le
+déployeur autorisé.</td>
+</tr>
+<tr class="even">
+<td>Resource not permitted in project</td>
+<td>Refus AppProject. Identifier le kind exact. Un Secret du portail
+refusé ne prouve rien sur ChaosEngine.</td>
+</tr>
+<tr class="odd">
+<td>Admission denied</td>
+<td>Relever webhook, objet et règle. Demander une configuration
+conforme.</td>
+</tr>
+<tr class="even">
+<td>Moteur stop sans statut</td>
+<td>Possible à la création. Seule la persistance est prouvée.</td>
+</tr>
+<tr class="odd">
+<td>Moteur actif sans runner</td>
+<td>Vérifier watch, logs opérateur, droits de création de pods et
+événements. Revenir à stop avant correction.</td>
+</tr>
+<tr class="even">
+<td>Runner sans Job</td>
+<td>Examiner les logs runner, définition, SA, droits Jobs et éventuels
+refus d’admission.</td>
+</tr>
+<tr class="odd">
+<td>Job bloqué</td>
+<td>Lire describe pod et événements. Vérifier registres, quotas,
+contraintes de sécurité, droits et labels.</td>
+</tr>
+<tr class="even">
+<td>Cible non trouvée</td>
+<td>Vérifier namespace, propriétaire, nom et UID. Ne pas élargir le
+sélecteur.</td>
+</tr>
+<tr class="odd">
+<td>Résultat absent ou verdict en échec</td>
+<td>Examiner logs et droits sur ChaosResult. Vérifier si l’injection a
+eu lieu avant tout nouvel essai.</td>
+</tr>
+<tr class="even">
+<td>Portail indisponible</td>
+<td>Consigner séparément. La chaîne Core se juge sur les ressources et
+événements Kubernetes.</td>
+</tr>
+</tbody>
+</table>
+<pre class="powershell"><code># Diagnostic cible sur un pod du runner ou du Job
+$diag = Read-Host &#39;Nom exact du pod Litmus a examiner&#39;
+kubectl --kubeconfig $cfg --context $ctx describe pod $diag -n $ns
+kubectl --kubeconfig $cfg --context $ctx logs $diag -n $ns --all-containers=true --tail=100</code></pre>
+<h2 id="fiche-de-restitution-à-compléter">Fiche de restitution à
+compléter</h2>
+<ul>
+<li>Contexte, date UTC, version opérateur, révision, acteur du
+déploiement :</li>
+<li>Namespace moteur / cible, composant, répliques, UID initial et final
+:</li>
+<li>Dernière preuve obtenue : lecture / définition / moteur arrêté /
+runner / Job / injection / résultat.</li>
+<li>Blocage éventuel, identité concernée, erreur exacte, équipe
+sollicitée :</li>
+<li>Verdict Litmus, rétablissement Kubernetes, échecs fonctionnels sur
+total, interruption estimée :</li>
+<li>Retour à stop vérifié, état de Git, nettoyage et réserves :</li>
+<li>Conclusion limitée au scénario observé. Une réussite ne qualifie ni
+ChaosCenter ni les fautes réseau ou CPU.</li>
+</ul>
+<h2 id="références-techniques-consultables-après-déconnexion">Références
+techniques consultables après déconnexion</h2>
+<ul>
+<li><a
+href="https://github.com/litmuschaos/chaos-charts/blob/3d485c7854aeabcf136118ff54b78434a1a14099/faults/kubernetes/pod-delete/fault.yaml">Catalogue
+pod-delete figé par chaos-lab</a></li>
+<li><a
+href="https://github.com/litmuschaos/chaos-operator/blob/3.30.0/controllers/chaosengine_controller.go">Contrôleur
+3.30.0, initialisation et redémarrage</a></li>
+<li><a
+href="https://github.com/litmuschaos/litmus-go/blob/3.30.0/chaoslib/litmus/pod-delete/lib/pod-delete.go">Boucle
+d’injection 3.30.0</a></li>
+<li><a
+href="https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/">Synchronisation
+Argo CD</a></li>
+</ul>
+<p>Guide préparé par lecture des sources. Les commandes et les modèles
+restent à qualifier sur le SI. Les modèles propres à ce scénario ne
+reproduisent pas le catalogue amont. La liste de permissions indicative
+est restreinte au cas Deployment et doit être qualifiée avant usage.</p>
+<h2 id="annexe-01-experiment.yaml.in">Annexe —
+01-experiment.yaml.in</h2>
+<pre class="yaml"><code># Project-owned single-target POC. Review permissions with the platform owner.
+# This declaration grants no RBAC rights. Never use as a Role generator.
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosExperiment
+metadata:
+  namespace: &quot;__NS__&quot;
+  name: pod-delete
+spec:
+  definition:
+    scope: Namespaced
+    image: &quot;__IMAGE_GO_RUNNER__&quot;
+    imagePullPolicy: IfNotPresent
+    command: [&quot;/bin/bash&quot;]
+    args: [&quot;-c&quot;, &quot;./experiments -name pod-delete&quot;]
+    labels:
+      app.kubernetes.io/component: experiment-job
+      app.kubernetes.io/part-of: litmus
+      name: pod-delete
+    permissions:
+      - apiGroups: [&quot;apps&quot;]
+        resources: [&quot;deployments&quot;, &quot;replicasets&quot;]
+        verbs: [&quot;get&quot;, &quot;list&quot;]
+      - apiGroups: [&quot;&quot;]
+        resources: [&quot;pods&quot;]
+        verbs: [&quot;get&quot;, &quot;list&quot;, &quot;watch&quot;, &quot;delete&quot;]
+      - apiGroups: [&quot;&quot;]
+        resources: [&quot;events&quot;]
+        verbs: [&quot;create&quot;, &quot;get&quot;, &quot;list&quot;, &quot;patch&quot;, &quot;update&quot;]
+      - apiGroups: [&quot;batch&quot;]
+        resources: [&quot;jobs&quot;]
+        verbs: [&quot;create&quot;, &quot;get&quot;, &quot;list&quot;, &quot;watch&quot;, &quot;delete&quot;]
+      - apiGroups: [&quot;litmuschaos.io&quot;]
+        resources: [&quot;chaosexperiments&quot;]
+        verbs: [&quot;get&quot;, &quot;list&quot;]
+      - apiGroups: [&quot;litmuschaos.io&quot;]
+        resources: [&quot;chaosengines&quot;, &quot;chaosresults&quot;]
+        verbs: [&quot;get&quot;, &quot;list&quot;, &quot;create&quot;, &quot;patch&quot;, &quot;update&quot;]
+    env:
+      - {name: TARGET_PODS, value: &quot;__POD__&quot;}
+      - {name: SEQUENCE, value: &quot;serial&quot;}
+      - {name: DEFAULT_HEALTH_CHECK, value: &quot;true&quot;}
+      - {name: FORCE, value: &quot;false&quot;}
+      - {name: CHAOS_INTERVAL, value: &quot;10&quot;}
+      - {name: TOTAL_CHAOS_DURATION, value: &quot;1&quot;}</code></pre>
+<h2 id="annexe-02-engine.yaml.in">Annexe — 02-engine.yaml.in</h2>
+<pre class="yaml"><code>apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  namespace: &quot;__NS__&quot;
+  name: &quot;__RUN__&quot;
+spec:
+  engineState: &quot;stop&quot;
+  chaosServiceAccount: &quot;__SA__&quot;
+  appinfo:
+    appns: &quot;__APPNS__&quot;
+    applabel: &quot;__SELECTOR__&quot;
+    appkind: &quot;deployment&quot;
+  jobCleanUpPolicy: &quot;retain&quot;
+  experiments:
+    - name: pod-delete
+      spec:
+        components:
+          env:
+            - name: TARGET_PODS
+              value: &quot;__POD__&quot;
+            - name: FORCE
+              value: &quot;false&quot;
+            - name: TOTAL_CHAOS_DURATION
+              value: &quot;1&quot;
+            - name: CHAOS_INTERVAL
+              value: &quot;10&quot;
+            - name: SEQUENCE
+              value: &quot;serial&quot;
+            - name: DEFAULT_HEALTH_CHECK
+              value: &quot;true&quot;</code></pre>
+</body>
+</html>
