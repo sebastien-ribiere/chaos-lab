@@ -1,0 +1,3 @@
+target:
+  mode: service
+  # Par défaut, le nom du Service est déduit du composant du moteur.

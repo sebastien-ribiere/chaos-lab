@@ -1,0 +1,6 @@
+scenario: ce-01-single-pod-loss
+target:
+  mode: label
+engine:
+  env:
+    PODS_AFFECTED_PERC: "50"

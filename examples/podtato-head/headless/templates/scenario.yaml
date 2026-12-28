@@ -1,0 +1,48 @@
+{{- $v := .Values -}}
+{{- if not (regexMatch "^ce-[0-9]{2}-[a-z0-9-]+$" $v.scenario) }}{{ fail "Nom de scénario invalide" }}{{ end -}}
+{{- $source := required "Scénario inconnu" (.Files.Get (printf "engines/%s.yaml" $v.scenario)) -}}
+{{- $engine := fromYaml $source -}}
+{{- if or (ne $engine.kind "ChaosEngine") (ne $engine.metadata.name $v.scenario) (ne $engine.spec.engineState "stop") }}{{ fail "Source ChaosEngine invalide ou active" }}{{ end -}}
+{{- $fault := first $engine.spec.experiments -}}
+{{- $experiment := fromYaml (required "Définition absente" (.Files.Get (printf "experiments/%s.yaml" $fault.name))) -}}
+{{- if or (ne $experiment.kind "ChaosExperiment") (ne $experiment.metadata.name $fault.name) }}{{ fail "Définition incohérente" }}{{ end -}}
+{{- if not (has $v.engine.state (list "stop" "active")) }}{{ fail "État inconnu" }}{{ end -}}
+{{- if and (ne $v.target.mode "label") (has $fault.name (list "pod-autoscaler" "pod-network-partition")) }}{{ fail (printf "%s exige target.mode=label" $fault.name) }}{{ end -}}
+{{- if and (ne $v.target.mode "explicit") $v.target.pods }}{{ fail "target.pods exige le mode explicit" }}{{ end -}}
+{{- if and (ne $v.target.mode "service") $v.target.service }}{{ fail "target.service exige le mode service" }}{{ end -}}
+
+{{- $app := $engine.spec.appinfo -}}
+{{- $componentKey := "app.kubernetes.io/component" -}}
+{{- $component := trimPrefix (printf "%s=" $componentKey) $app.applabel -}}
+{{- if or (ne $app.appns "podtato-head") (ne $app.applabel (printf "%s=%s" $componentKey $component)) (not (regexMatch "^podtato-head-(hat|entry|left-arm|right-arm|left-leg|right-leg)$" $component)) }}{{ fail "Cible hors scénario" }}{{ end -}}
+{{- $target := deepCopy $v.target -}}
+{{- if and (hasKey $target.labels $componentKey) (ne (index $target.labels $componentKey) $component) }}{{ fail "Composant incompatible avec le scénario" }}{{ end -}}
+{{- $_ := set $target.labels $componentKey $component -}}
+{{- $_ = set $target "namespace" $app.appns -}}
+{{- $_ = set $target "service" (default $component $target.service) -}}
+{{- $selectors := list -}}
+{{- range $k, $val := $target.labels -}}
+  {{- $selectors = append $selectors (printf "%s=%s" $k (toString $val)) -}}
+{{- end -}}
+{{- $_ = set $app "applabel" (join "," $selectors) -}}
+{{- $pods := include "litmus.targetPods" $target -}}
+
+{{- range $obj := list $engine $experiment -}}
+  {{- $_ := set $obj.metadata "namespace" $.Release.Namespace -}}
+  {{- $extra := ternary $v.engineLabels $v.experimentLabels (eq $obj.kind "ChaosEngine") -}}
+  {{- $_ = set $obj.metadata "labels" (include "litmus.labels" (dict "base" $obj.metadata.labels "common" $v.commonLabels "extra" $extra) | fromYaml) -}}
+{{- end -}}
+{{- $runner := $engine.spec.components.runner -}}
+{{- $_ = set $runner "runnerLabels" (include "litmus.labels" (dict "base" $runner.runnerLabels "common" $v.commonLabels "extra" $v.runnerLabels "runner" true) | fromYaml) -}}
+{{- $_ = set $engine.spec "engineState" $v.engine.state -}}
+{{- $_ = set $engine.spec "chaosServiceAccount" (required "ServiceAccount obligatoire" $v.engine.serviceAccount) -}}
+{{- $_ = set $fault.spec.components "env" (include "litmus.env" (dict "original" $fault.spec.components.env "overrides" $v.engine.env "pods" $pods) | fromYamlArray) -}}
+{{- $def := $experiment.spec.definition -}}
+{{- $_ = set $def "env" (include "litmus.env" (dict "original" $def.env "overrides" $v.experiment.defaults) | fromYamlArray) -}}
+{{- $_ = set $def "labels" (include "litmus.labels" (dict "base" $def.labels "common" $v.commonLabels "extra" $v.jobLabels) | fromYaml) -}}
+{{- if $v.experiment.image }}{{ $_ = set $def "image" $v.experiment.image }}{{ end -}}
+{{- if $v.experiment.create }}
+{{ toYaml $experiment }}
+---
+{{ end -}}
+{{ toYaml $engine }}

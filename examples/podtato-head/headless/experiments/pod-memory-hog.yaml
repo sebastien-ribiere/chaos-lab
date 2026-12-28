@@ -1,0 +1,43 @@
+# Podtato-Head | ce-22
+# Les valeurs du moteur priment sur les valeurs par défaut ci-dessous.
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosExperiment
+metadata:
+  name: pod-memory-hog
+  namespace: litmus
+  labels:
+    chaos-lab/target: podtato-head
+spec:
+  definition:
+    scope: Namespaced
+    image: docker.io/litmuschaos/go-runner:3.30.0
+    imagePullPolicy: IfNotPresent
+    command: ["./experiments"]
+    args: ["-name", "pod-memory-hog"]
+    labels:
+      name: pod-memory-hog
+      chaos-lab/target: podtato-head
+      app.kubernetes.io/component: experiment-job
+      app.kubernetes.io/part-of: litmus
+    env:
+      - {name: TOTAL_CHAOS_DURATION, value: '10'}
+      - {name: MEMORY_CONSUMPTION, value: '64'}
+      - {name: NUMBER_OF_WORKERS, value: '1'}
+      - {name: PODS_AFFECTED_PERC, value: '50'}
+      - {name: TARGET_CONTAINER, value: podtato-head-left-arm}
+      - {name: CONTAINER_RUNTIME, value: containerd}
+      - {name: SOCKET_PATH, value: /run/containerd/containerd.sock}
+      - {name: RAMP_TIME, value: '0'}
+      - {name: DEFAULT_HEALTH_CHECK, value: 'false'}
+      - {name: LIB_IMAGE, value: 'docker.io/litmuschaos/go-runner:3.30.0'}
+    # Besoins déclarés pour les Deployments du lab. Aucun droit accordé ici.
+    permissions:
+      - {apiGroups: [litmuschaos.io], resources: [chaosexperiments], verbs: [get, list]}
+      - {apiGroups: [litmuschaos.io], resources: [chaosengines], verbs: [get, list, patch, update]}
+      - {apiGroups: [litmuschaos.io], resources: [chaosresults], verbs: [get, list, create, patch, update]}
+      - {apiGroups: [batch], resources: [jobs], verbs: [get, list, create, delete, deletecollection]}
+      - {apiGroups: [''], resources: [events], verbs: [get, list, create, patch, update]}
+      - {apiGroups: [''], resources: [pods/log], verbs: [get, list, watch]}
+      - {apiGroups: [''], resources: [configmaps], verbs: [get, list]}
+      - {apiGroups: [apps], resources: [replicasets, deployments], verbs: [get, list]}
+      - {apiGroups: [''], resources: [pods], verbs: [get, list, watch, create, delete, deletecollection, patch, update]}
